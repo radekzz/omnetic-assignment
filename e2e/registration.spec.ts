@@ -5,6 +5,7 @@ test('registers, restores the session and prevents duplicate accounts', async ({
   const username = `e2e-${randomUUID()}`;
   const password = 'example-password';
   await page.goto('/');
+  await page.getByRole('button', {name: 'Register', exact: true}).click();
   await page.getByLabel('Username').fill(username);
   await page.getByLabel(/^Password/).fill(password);
   await page.getByRole('button', {name: 'Register'}).click();
@@ -16,6 +17,7 @@ test('registers, restores the session and prevents duplicate accounts', async ({
   try {
     const secondPage = await anonymous.newPage();
     await secondPage.goto('/');
+    await secondPage.getByRole('button', {name: 'Register', exact: true}).click();
     await secondPage.getByLabel('Username').fill(username);
     await secondPage.getByLabel(/^Password/).fill(password);
     await secondPage.getByRole('button', {name: 'Register'}).click();
@@ -27,4 +29,18 @@ test('registers, restores the session and prevents duplicate accounts', async ({
   } finally {
     await anonymous.close();
   }
+
+  const blockedLogout = await page.request.post('/api/auth/logout');
+  expect(blockedLogout.status()).toBe(403);
+  await page.getByRole('button', {name: 'Log out'}).click();
+  await expect(page.getByRole('heading', {name: 'It’s good to have you back!'})).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('heading', {name: 'It’s good to have you back!'})).toBeVisible();
+  await page.getByLabel('Username').fill(username);
+  await page.getByLabel(/^Password/).fill('wrong-password');
+  await page.getByRole('button', {name: 'Log in'}).click();
+  await expect(page.getByRole('alert')).toHaveText('Invalid username or password.');
+  await page.getByLabel(/^Password/).fill(password);
+  await page.getByRole('button', {name: 'Log in'}).click();
+  await expect(page.getByRole('heading', {name: `Hello ${username}!`})).toBeVisible();
 });

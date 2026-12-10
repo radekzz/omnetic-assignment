@@ -40,10 +40,8 @@ final class AuthController
     #[Route('/api/auth/register', methods: ['POST'])]
     public function register(Request $request): JsonResponse
     {
-        $session = $request->getSession();
-        $token = $session->get('csrf');
-        if (!is_string($token) || !hash_equals($token, $request->headers->get('X-CSRF-Token', ''))) {
-            return new JsonResponse(['message' => 'Your form expired. Please try again.'], 403);
+        if ($error = $this->csrfError($request)) {
+            return $error;
         }
 
         $data = json_decode($request->getContent(), true);
@@ -79,10 +77,68 @@ final class AuthController
         }
 
         $user = ['id' => $insert->fetchColumn(), 'username' => $username];
+        $this->signIn($request, $user);
+
+        return new JsonResponse($user, 201);
+    }
+
+    #[Route('/api/auth/login', methods: ['POST'])]
+    public function login(Request $request): JsonResponse
+    {
+        if ($error = $this->csrfError($request)) {
+            return $error;
+        }
+
+        $data = json_decode($request->getContent(), true);
+        $username = $data['username'] ?? null;
+        $password = $data['password'] ?? null;
+        $invalid = new JsonResponse(['message' => 'Invalid username or password.'], 401);
+        if (!is_string($username) || !is_string($password) || strlen($password) > 72 || str_contains($password, "\0")) {
+            return $invalid;
+        }
+
+        $query = Database::connect()->prepare('SELECT id, username, password_hash FROM users WHERE username = ?');
+        $query->execute([trim($username)]);
+        $account = $query->fetch(\PDO::FETCH_ASSOC);
+        // Verify a dummy hash as well so missing usernames take comparable time.
+        $hash = $account['password_hash'] ?? '$2y$13$KbNWmImyyfZqJtpGqeCQxOSJn7.yrvebOCIjWp0nfLFbqqwL1bFEW';
+        if (!(new NativePasswordHasher())->verify($hash, $password) || $account === false) {
+            return $invalid;
+        }
+
+        $user = ['id' => $account['id'], 'username' => $account['username']];
+        $this->signIn($request, $user);
+
+        return new JsonResponse($user);
+    }
+
+    #[Route('/api/auth/logout', methods: ['POST'])]
+    public function logout(Request $request): JsonResponse
+    {
+        if ($error = $this->csrfError($request)) {
+            return $error;
+        }
+
+        $request->getSession()->invalidate();
+
+        return new JsonResponse(null, 204);
+    }
+
+    private function csrfError(Request $request): ?JsonResponse
+    {
+        $token = $request->getSession()->get('csrf');
+        if (!is_string($token) || !hash_equals($token, $request->headers->get('X-CSRF-Token', ''))) {
+            return new JsonResponse(['message' => 'Your form expired. Please try again.'], 403);
+        }
+
+        return null;
+    }
+
+    private function signIn(Request $request, array $user): void
+    {
+        $session = $request->getSession();
         $session->migrate(true);
         $session->remove('csrf');
         $session->set('user', $user);
-
-        return new JsonResponse($user, 201);
     }
 }

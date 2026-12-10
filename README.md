@@ -1,6 +1,6 @@
 # Zentask
 
-The first slice supports registration, CSRF validation and session restoration.
+Authentication supports registration, login, logout, CSRF validation and session restoration.
 The signed-in screen currently shows an empty task list.
 
 ## Run locally

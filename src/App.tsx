@@ -5,7 +5,19 @@ import {colors, fontFamily} from './theme/tokens';
 import logo from './assets/logo.svg?url';
 
 type User = {id: string; username: string};
-type RegistrationError = {message: string; errors?: Record<string, string>};
+type AuthError = {message: string; errors?: Record<string, string>};
+type AuthMode = 'login' | 'register';
+
+async function postAuth(action: AuthMode | 'logout', body?: Record<string, FormDataEntryValue>) {
+  const csrf = await fetch('/api/auth/csrf');
+  if (!csrf.ok) throw new Error();
+  const {token} = await csrf.json();
+  return fetch(`/api/auth/${action}`, {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json', 'X-CSRF-Token': token},
+    body: JSON.stringify(body),
+  });
+}
 
 async function checkSession(): Promise<User | null> {
   const response = await fetch('/api/auth/me');
@@ -14,10 +26,19 @@ async function checkSession(): Promise<User | null> {
   return response.json();
 }
 
-function Register({onRegistered}: {onRegistered: (user: User) => void}) {
+function AuthForm({
+  mode,
+  onSignedIn,
+  onSwitch,
+}: {
+  mode: AuthMode;
+  onSignedIn: (user: User) => void;
+  onSwitch: (mode: AuthMode) => void;
+}) {
   const [busy, setBusy] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
-  const [error, setError] = useState<RegistrationError>();
+  const [error, setError] = useState<AuthError>();
+  const registering = mode === 'register';
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -26,21 +47,14 @@ function Register({onRegistered}: {onRegistered: (user: User) => void}) {
     setBusy(true);
     setError(undefined);
     try {
-      const csrf = await fetch('/api/auth/csrf');
-      if (!csrf.ok) throw new Error();
-      const {token} = await csrf.json();
-      const response = await fetch('/api/auth/register', {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json', 'X-CSRF-Token': token},
-        body: JSON.stringify(form),
-      });
+      const response = await postAuth(mode, form);
       if (!response.ok) {
         setError(await response.json());
         return;
       }
-      onRegistered(await response.json());
+      onSignedIn(await response.json());
     } catch {
-      setError({message: 'Registration is unavailable. Please try again.'});
+      setError({message: 'Could not reach the server. Please try again.'});
     } finally {
       setBusy(false);
     }
@@ -51,10 +65,12 @@ function Register({onRegistered}: {onRegistered: (user: User) => void}) {
       <Image src={logo} alt="Zentask" h="32px" mx="auto" mb="24px" />
       <Box bg="white" borderRadius="16px" p={{base: '16px', sm: '24px'}}>
         <Heading as="h1" size="lg">
-          Create your account!
+          {registering ? 'Create your account!' : 'It’s good to have you back!'}
         </Heading>
         <Text fontSize="sm" color={colors.text.secondary} mt="8px" mb="24px">
-          Welcome to Zentask! Pick a username and password to start organising your tasks.
+          {registering
+            ? 'Welcome to Zentask! Pick a username and password to start organising your tasks.'
+            : 'Log in to manage your tasks.'}
         </Text>
         <form onSubmit={submit}>
           <Stack gap="16px">
@@ -73,7 +89,7 @@ function Register({onRegistered}: {onRegistered: (user: User) => void}) {
                 <Input
                   size="sm"
                   name="password"
-                  autoComplete="new-password"
+                  autoComplete={registering ? 'new-password' : 'current-password'}
                   type={showPassword ? 'text' : 'password'}
                 />
                 <Button
@@ -100,22 +116,62 @@ function Register({onRegistered}: {onRegistered: (user: User) => void}) {
               borderRadius="full"
               _hover={{bg: colors.fill.brandHover}}
             >
-              Register →
+              {registering ? 'Register' : 'Log in'} →
             </Button>
           </Stack>
         </form>
+        <Text textAlign="center" fontSize="sm" mt="16px">
+          {registering ? 'Already have an account?' : 'Don’t have an account?'}{' '}
+          <Button
+            size="xs"
+            variant="plain"
+            color={colors.fill.brand}
+            disabled={busy}
+            onClick={() => onSwitch(registering ? 'login' : 'register')}
+          >
+            {registering ? 'Log in' : 'Register'}
+          </Button>
+        </Text>
       </Box>
     </Box>
   );
 }
 
-function EmptyTaskList({user}: {user: User}) {
+function EmptyTaskList({user, onSignedOut}: {user: User; onSignedOut: () => void}) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(false);
+
+  async function logout() {
+    if (busy) return;
+    setBusy(true);
+    setError(false);
+    try {
+      const response = await postAuth('logout');
+      if (!response.ok) throw new Error();
+      onSignedOut();
+    } catch {
+      setError(true);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <Box maxW="760px" mx="auto">
       <Stack direction="row" justify="space-between" align="center" py="24px">
         <Image src={logo} alt="Zentask" h="28px" />
-        <Text>{user.username}</Text>
+        <Stack direction="row" align="center">
+          <Text overflowWrap="anywhere">{user.username}</Text>
+          <Button size="sm" variant="outline" loading={busy} onClick={logout}>
+            Log out
+          </Button>
+        </Stack>
       </Stack>
+      {error && (
+        <Text role="alert" color={colors.text.danger}>
+          Could not log out. Please try again.
+        </Text>
+      )}
       <Box bg="white" borderRadius="16px" p={{base: '16px', sm: '24px'}}>
         <Heading as="h1" size="lg">
           Hello {user.username}!
@@ -135,6 +191,7 @@ function EmptyTaskList({user}: {user: User}) {
 export default function App() {
   const [user, setUser] = useState<User | null>();
   const [error, setError] = useState<string>();
+  const [mode, setMode] = useState<AuthMode>('login');
 
   useEffect(() => {
     let active = true;
@@ -170,9 +227,15 @@ export default function App() {
           Loading…
         </Text>
       ) : user ? (
-        <EmptyTaskList user={user} />
+        <EmptyTaskList
+          user={user}
+          onSignedOut={() => {
+            setMode('login');
+            setUser(null);
+          }}
+        />
       ) : (
-        <Register onRegistered={setUser} />
+        <AuthForm key={mode} mode={mode} onSignedIn={setUser} onSwitch={setMode} />
       )}
     </Box>
   );
