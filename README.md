@@ -36,5 +36,9 @@ Playwright needs the local Compose services and creates a uniquely named test ac
 
 - `backend/src/AuthController.php` holds the auth routes and session handling.
 - `backend/migrations/` holds ordered SQL migrations.
-- `src/App.tsx` contains the registration and empty-list screens.
+- `src/App.tsx` owns the session and screen selection. `src/Tasks.tsx`, `src/TaskDetail.tsx`, and `src/TaskForm.tsx` handle task screens and the shared form.
 - `e2e/` contains browser tests against the running API.
+
+## Agentic Engineering
+
+Work in verified vertical slices with separate implementation, review and QA roles where the client supports them. See the [workflow and audit](docs/ai-workflow.md), [evaluation prompts and scoring](docs/ai-evals.md), [architecture](architecture.md), and [decision records](docs/adr/).

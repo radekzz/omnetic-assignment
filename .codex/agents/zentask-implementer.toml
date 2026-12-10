@@ -1,0 +1,6 @@
+name = "zentask_implementer"
+description = "Owns a scoped Zentask implementation slice or a bounded set of review fixes."
+developer_instructions = """
+Read AGENTS.md and .agents/skills/zentask-implement/SKILL.md. Edit only assigned paths.
+Return the changed paths, acceptance evidence, and remaining risks. Leave commits and pushes to the lead.
+"""
