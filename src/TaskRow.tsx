@@ -38,7 +38,7 @@ export function TaskRow({
   }
 
   return (
-    <Box as="li" overflowWrap="anywhere">
+    <Box as="li" overflowWrap="anywhere" py="12px">
       <Stack direction="row" align="start" gap="12px">
         <Checkbox.Root
           checked={todo.completed}
@@ -47,10 +47,15 @@ export function TaskRow({
         >
           <Checkbox.HiddenInput aria-label={`Completed: ${todo.title}`} />
           <Checkbox.Control
+            boxSize="20px"
+            mt="2px"
+            border="1px solid"
+            borderColor={colors.border.gray}
+            bg={colors.fill.white}
             borderRadius="full"
             _checked={{
-              bg: colors.fill.success,
-              borderColor: colors.fill.success,
+              bg: colors.fill.brand,
+              borderColor: colors.fill.brand,
               color: colors.text.white,
             }}
           >
@@ -59,15 +64,21 @@ export function TaskRow({
         </Checkbox.Root>
         <Box flex="1" minW="0">
           <Text fontWeight="medium" fontSize="sm">
-            <Link href={href} color={todo.completed ? colors.text.secondary : colors.text.primary}>
+            <Link href={href} color={todo.completed ? colors.text.tertiary : colors.text.primary}>
               {todo.title}
             </Link>{' '}
-            <Text as="span" fontFamily="mono" fontSize="xs" color={colors.text.secondary} ms="4px">
+            <Text
+              as="span"
+              fontFamily="monospace"
+              fontSize="11px"
+              color={colors.text.tertiary}
+              ms="4px"
+            >
               {todo.key}
             </Text>
           </Text>
           {todo.description && (
-            <Text fontSize="xs" color={colors.text.secondary}>
+            <Text fontSize="xs" color={colors.text.tertiary} mt="2px">
               {todo.description}
             </Text>
           )}
@@ -77,6 +88,11 @@ export function TaskRow({
             <Button
               size="xs"
               variant="ghost"
+              fontSize="18px"
+              color={colors.text.secondary}
+              minW="24px"
+              h="24px"
+              px="4px"
               aria-label={`Quick actions: ${todo.title}`}
               disabled={busy}
             >
@@ -85,7 +101,12 @@ export function TaskRow({
           </Menu.Trigger>
           <Portal>
             <Menu.Positioner>
-              <Menu.Content>
+              <Menu.Content
+                minW="150px"
+                borderRadius="8px"
+                p="4px"
+                boxShadow="0 4px 16px rgb(0 17 65 / 18%)"
+              >
                 <Menu.Item value="completion" onSelect={() => void act('completion')}>
                   {todo.completed ? 'Mark as incomplete' : 'Complete'}
                 </Menu.Item>

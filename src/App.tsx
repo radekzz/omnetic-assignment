@@ -1,9 +1,13 @@
 import {Box, Button, Field, Heading, Image, Input, Stack, Text} from '@chakra-ui/react';
 import {useEffect, useState, type FormEvent} from 'react';
 import {colors, fontFamily} from './theme/tokens';
-import logo from './assets/logo.svg?url';
-import showIcon from './assets/icons/icon-show.svg?url';
-import hideIcon from './assets/icons/icon-hide.svg?url';
+import logo from './assets/wordmark.svg?url';
+import {
+  prototypeCard,
+  prototypeField,
+  prototypeHeading,
+  prototypePrimaryButton,
+} from './prototypeStyles';
 import {Tasks} from './Tasks';
 import {TaskDetail} from './TaskDetail';
 
@@ -64,33 +68,33 @@ function AuthForm({
   }
 
   return (
-    <Box maxW="440px" mx="auto" pt="24px">
+    <Box maxW="440px" mx="auto" pt="10px">
       <Image src={logo} alt="Zentask" h="32px" mx="auto" mb="24px" />
-      <Box bg="white" borderRadius="16px" p={{base: '16px', sm: '24px'}}>
-        <Heading as="h1" size="lg">
+      <Box {...prototypeCard} p="24px">
+        <Heading as="h1" {...prototypeHeading}>
           {registering ? 'Create your account!' : 'It’s good to have you back!'}
         </Heading>
         <Text fontSize="sm" color={colors.text.secondary} mt="8px" mb="24px">
           {registering
             ? 'Welcome to Zentask! Pick a username and password to start organising your tasks.'
-            : 'Log in to manage your tasks.'}
+            : 'Welcome to our secure portal! To access the full functionality of our app, kindly provide your credentials below. Your privacy is our priority.'}
         </Text>
         <form onSubmit={submit}>
           <Stack gap="16px">
-            <Field.Root required invalid={Boolean(error?.errors?.username)}>
-              <Field.Label>
-                Username <Field.RequiredIndicator />
+            <Field.Root gap="4px" required invalid={Boolean(error?.errors?.username)}>
+              <Field.Label fontSize="12px" fontWeight="normal">
+                Username <Field.RequiredIndicator order={-1} />
               </Field.Label>
-              <Input size="sm" name="username" autoComplete="username" maxLength={40} />
+              <Input {...prototypeField} name="username" autoComplete="username" maxLength={40} />
               <Field.ErrorText>{error?.errors?.username}</Field.ErrorText>
             </Field.Root>
-            <Field.Root required invalid={Boolean(error?.errors?.password)}>
-              <Field.Label>
-                Password <Field.RequiredIndicator />
+            <Field.Root gap="4px" required invalid={Boolean(error?.errors?.password)}>
+              <Field.Label fontSize="12px" fontWeight="normal">
+                Password <Field.RequiredIndicator order={-1} />
               </Field.Label>
               <Box position="relative" w="full">
                 <Input
-                  size="sm"
+                  {...prototypeField}
                   pe="40px"
                   name="password"
                   autoComplete={registering ? 'new-password' : 'current-password'}
@@ -103,18 +107,19 @@ function AuthForm({
                   position="absolute"
                   insetInlineEnd="0"
                   top="0"
+                  h="43px"
+                  minW="43px"
                   aria-label={showPassword ? 'Hide password' : 'Show password'}
                   onClick={() => setShowPassword((visible) => !visible)}
                 >
                   <Box
                     as="span"
                     aria-hidden="true"
-                    boxSize="16px"
-                    bg="currentColor"
-                    style={{
-                      mask: `url("${showPassword ? hideIcon : showIcon}") center / contain no-repeat`,
-                    }}
-                  />
+                    fontSize="16px"
+                    opacity={showPassword ? 0.5 : 1}
+                  >
+                    👁
+                  </Box>
                 </Button>
               </Box>
               <Field.ErrorText>{error?.errors?.password}</Field.ErrorText>
@@ -124,14 +129,7 @@ function AuthForm({
                 {error.message}
               </Text>
             )}
-            <Button
-              type="submit"
-              loading={busy}
-              bg={colors.fill.brand}
-              color="white"
-              borderRadius="full"
-              _hover={{bg: colors.fill.brandHover}}
-            >
+            <Button type="submit" loading={busy} {...prototypePrimaryButton}>
               {registering ? 'Register' : 'Log in'} →
             </Button>
           </Stack>
@@ -139,7 +137,11 @@ function AuthForm({
         <Text textAlign="center" fontSize="sm" mt="16px">
           {registering ? 'Already have an account?' : 'Don’t have an account?'}{' '}
           <Button
-            size="xs"
+            h="auto"
+            minW={0}
+            p={0}
+            verticalAlign="baseline"
+            fontSize="inherit"
             variant="plain"
             color={colors.fill.brand}
             disabled={busy}
@@ -174,8 +176,8 @@ function TaskScreen({user, onSignedOut}: {user: User; onSignedOut: () => void}) 
   }
 
   return (
-    <Box maxW="760px" mx="auto">
-      <Stack direction="row" justify="space-between" align="center" gap="12px" py="24px">
+    <Box maxW="760px" mx="auto" px="16px">
+      <Stack direction="row" justify="space-between" align="center" gap="12px" py="20px">
         <Image src={logo} alt="Zentask" h="28px" flexShrink={0} />
         <Stack direction="row" align="center" minW="0">
           <Box
@@ -185,7 +187,7 @@ function TaskScreen({user, onSignedOut}: {user: User; onSignedOut: () => void}) 
             boxSize="24px"
             flexShrink={0}
             borderRadius="full"
-            bg={colors.fill.darkBlue}
+            bg="linear-gradient(135deg, #c99a6b, #7a5233)"
             color={colors.text.white}
             fontSize="xs"
           >
@@ -194,7 +196,15 @@ function TaskScreen({user, onSignedOut}: {user: User; onSignedOut: () => void}) 
           <Text fontSize="sm" overflowWrap="anywhere" minW="0">
             {user.username}
           </Text>
-          <Button size="sm" variant="outline" loading={busy} onClick={logout}>
+          <Button
+            size="sm"
+            variant="outline"
+            borderColor={colors.border.gray}
+            _hover={{bg: colors.fill.grayHover, borderColor: colors.text.tertiary}}
+            transition="background-color 150ms ease, border-color 150ms ease"
+            loading={busy}
+            onClick={logout}
+          >
             Log out
           </Button>
         </Stack>
@@ -207,7 +217,7 @@ function TaskScreen({user, onSignedOut}: {user: User; onSignedOut: () => void}) 
       {taskId ? (
         <TaskDetail id={taskId} />
       ) : (
-        <Box bg="white" borderRadius="16px" p={{base: '16px', sm: '24px'}}>
+        <Box {...prototypeCard}>
           <Tasks username={user.username} />
         </Box>
       )}
@@ -242,7 +252,7 @@ export default function App() {
       bg={colors.fill.gray}
       color={colors.text.primary}
       fontFamily={fontFamily}
-      px="16px"
+      lineHeight="1.5"
       pb="48px"
     >
       {error ? (
@@ -262,7 +272,9 @@ export default function App() {
           }}
         />
       ) : (
-        <AuthForm key={mode} mode={mode} onSignedIn={setUser} onSwitch={setMode} />
+        <Box px="10px">
+          <AuthForm key={mode} mode={mode} onSignedIn={setUser} onSwitch={setMode} />
+        </Box>
       )}
     </Box>
   );

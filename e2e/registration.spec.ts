@@ -38,7 +38,11 @@ test('registers, restores the session and prevents duplicate accounts', async ({
 
   const blockedLogout = await page.request.post('/api/auth/logout');
   expect(blockedLogout.status()).toBe(403);
-  await page.getByRole('button', {name: 'Log out'}).click();
+  const logout = page.getByRole('button', {name: 'Log out'});
+  await expect(logout).toBeVisible();
+  await logout.hover();
+  await expect(logout).toHaveCSS('background-color', 'rgb(230, 232, 239)');
+  await logout.click();
   await expect(page.getByRole('heading', {name: 'It’s good to have you back!'})).toBeVisible();
   await page.reload();
   await expect(page.getByRole('heading', {name: 'It’s good to have you back!'})).toBeVisible();

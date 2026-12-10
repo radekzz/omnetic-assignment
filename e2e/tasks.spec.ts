@@ -35,7 +35,7 @@ test('creates and persists tasks with isolated, sequential keys', async ({page, 
   await page.getByRole('button', {name: 'Add task'}).click();
   const cancel = await page.getByRole('button', {name: 'Cancel', exact: true}).boundingBox();
   const create = await page.getByRole('button', {name: 'Create task'}).boundingBox();
-  expect(create?.y).toBeGreaterThan(cancel!.y);
+  expect(create?.y).toBeLessThan(cancel!.y);
   expect(create?.width).toBe(cancel?.width);
   await page.getByLabel('Task name').fill('Review the assignment');
   await page.getByLabel('Description').fill('Check the first task.');
@@ -52,19 +52,15 @@ test('creates and persists tasks with isolated, sequential keys', async ({page, 
   await expect(page.getByText('Check the first task.')).toBeVisible();
   const detailActions = page.getByRole('group', {name: 'Task actions'});
   await expect(detailActions.getByRole('button')).toHaveCount(3);
-  const pencil = detailActions
-    .getByRole('button', {name: 'Edit', exact: true})
-    .locator('[aria-hidden="true"]');
-  await expect(pencil).toHaveCSS('mask-image', /data:image\/svg\+xml|icon-edit\.svg/);
+  await expect(detailActions.getByRole('button', {name: 'Edit →', exact: true})).toBeVisible();
   const pendingCompletion = detailActions.getByRole('button', {name: /^Mark as completed:/});
-  await expect(pendingCompletion).toHaveCSS('background-color', 'rgb(220, 252, 231)');
-  await expect(pendingCompletion.locator('[aria-hidden="true"] > span')).toHaveCSS(
-    'mask-image',
-    /data:image\/svg\+xml|icon-check\.svg/
+  await expect(pendingCompletion.locator('[aria-hidden="true"]')).toHaveCSS(
+    'background-color',
+    'rgb(255, 255, 255)'
   );
   const deleteAction = detailActions.getByRole('button', {name: /^Delete:/});
-  await expect(deleteAction).toHaveCSS('background-color', 'rgb(185, 28, 28)');
-  await expect(deleteAction).toHaveCSS('color', 'rgb(255, 255, 255)');
+  await expect(deleteAction).toHaveCSS('background-color', 'rgb(241, 242, 246)');
+  await expect(deleteAction).toHaveCSS('color', 'rgb(183, 28, 28)');
   await expect.poll(fitsViewport).toBe(true);
   await page.setViewportSize(desktopViewport);
   await page.reload();
@@ -113,7 +109,10 @@ test('creates and persists tasks with isolated, sequential keys', async ({page, 
   const completedAction = page.getByRole('button', {
     name: 'Mark as incomplete: Review the updated assignment',
   });
-  await expect(completedAction).toHaveCSS('background-color', 'rgb(21, 128, 61)');
+  await expect(completedAction.locator('[aria-hidden="true"]')).toHaveCSS(
+    'background-color',
+    'rgb(15, 98, 254)'
+  );
   await expect(completedAction.locator('[aria-hidden="true"] > span')).toHaveCSS(
     'mask-image',
     /data:image\/svg\+xml|icon-check\.svg/
@@ -134,17 +133,17 @@ test('creates and persists tasks with isolated, sequential keys', async ({page, 
   const checkboxControl = taskRow.locator('[data-part="control"]');
   await expect(page.getByRole('heading', {name: 'To-do', exact: true})).toHaveCSS(
     'font-size',
-    '16px'
+    '14px'
   );
-  await expect(checkboxControl).not.toHaveCSS('background-color', 'rgb(21, 128, 61)');
+  await expect(checkboxControl).toHaveCSS('background-color', 'rgb(255, 255, 255)');
   await checkbox.press('Space');
   await expect(completed.getByRole('link', {name: 'Review the updated assignment'})).toBeVisible();
   await expect(checkbox).toBeChecked();
   await expect(completed.getByRole('heading', {name: 'Completed', exact: true})).toHaveCSS(
     'font-size',
-    '16px'
+    '14px'
   );
-  await expect(checkboxControl).toHaveCSS('background-color', 'rgb(21, 128, 61)');
+  await expect(checkboxControl).toHaveCSS('background-color', 'rgb(15, 98, 254)');
   await checkbox.press('Space');
   await expect(
     page

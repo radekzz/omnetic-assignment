@@ -4,6 +4,7 @@ import {TaskForm, type Todo} from './TaskForm';
 import {TaskRow} from './TaskRow';
 import {formatDate} from './formatDate';
 import {colors, fontSizes} from './theme/tokens';
+import {prototypeHeading, prototypePrimaryButton} from './prototypeStyles';
 import emptyTasks from './assets/empty-tasks.svg?url';
 
 async function loadTodos(): Promise<Todo[]> {
@@ -33,11 +34,11 @@ export function Tasks({username}: {username: string}) {
   }, []);
 
   return (
-    <Stack gap="16px">
+    <Stack gap="24px">
       {!adding && (
         <Stack direction="row" justify="space-between" align="start" gap="12px">
           <Box minW="0">
-            <Heading as="h1" size="lg" overflowWrap="anywhere">
+            <Heading as="h1" {...prototypeHeading}>
               Hello {username}!
             </Heading>
             <Text fontSize="sm" color={colors.text.tertiary}>
@@ -46,10 +47,7 @@ export function Tasks({username}: {username: string}) {
           </Box>
           <Button
             flexShrink={0}
-            bg={colors.fill.brand}
-            color="white"
-            borderRadius="full"
-            _hover={{bg: colors.fill.brandHover}}
+            {...prototypePrimaryButton}
             disabled={!todos}
             onClick={() => setAdding(true)}
           >
@@ -90,14 +88,16 @@ export function Tasks({username}: {username: string}) {
               >
                 <Heading
                   as="h2"
-                  fontSize={fontSizes.text.base}
+                  fontSize={fontSizes.text.small}
+                  fontWeight="semibold"
+                  lineHeight="1.5"
                   pb="8px"
                   borderBottom="1px solid"
                   borderColor={colors.fill.grayHover}
                 >
                   {completed ? 'Completed' : 'To-do'}
                 </Heading>
-                <Stack as="ul" gap="12px" mt="12px" listStyle="none">
+                <Stack as="ul" gap={0} listStyle="none">
                   {group.map((todo) => (
                     <TaskRow
                       key={todo.id}

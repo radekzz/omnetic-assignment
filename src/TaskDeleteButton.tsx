@@ -3,6 +3,7 @@ import {useState} from 'react';
 import type {Todo} from './TaskForm';
 import {removeTask} from './taskMutations';
 import {colors} from './theme/tokens';
+import {prototypeButton} from './prototypeStyles';
 
 export function TaskDeleteButton({todo, onDelete}: {todo: Todo; onDelete: () => void}) {
   const [busy, setBusy] = useState(false);
@@ -25,11 +26,8 @@ export function TaskDeleteButton({todo, onDelete}: {todo: Todo; onDelete: () => 
   return (
     <Stack align="start">
       <Button
-        size="sm"
-        bg={colors.fill.danger}
-        _hover={{bg: colors.fill.dangerHover}}
-        borderRadius="full"
-        color={colors.text.white}
+        {...prototypeButton}
+        color={colors.text.danger}
         loading={busy}
         onClick={deleteTask}
         aria-label={`Delete: ${todo.title}`}

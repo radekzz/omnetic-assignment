@@ -4,7 +4,12 @@ import {TaskForm, type Todo} from './TaskForm';
 import {TaskCompletionButton} from './TaskCompletionButton';
 import {TaskDeleteButton} from './TaskDeleteButton';
 import {colors} from './theme/tokens';
-import editIcon from './assets/icons/icon-edit.svg?url';
+import {
+  prototypeBack,
+  prototypeCard,
+  prototypeHeading,
+  prototypePrimaryButton,
+} from './prototypeStyles';
 
 export function TaskDetail({id}: {id: string}) {
   const [todo, setTodo] = useState<Todo>();
@@ -40,7 +45,7 @@ export function TaskDetail({id}: {id: string}) {
   }, [id]);
 
   return (
-    <Box bg="white" borderRadius="16px" p={{base: '16px', sm: '24px'}}>
+    <Box {...prototypeCard}>
       {(!todo || !editing) && (
         <Stack direction="row" align="center" gap="12px" flexWrap="wrap">
           <Link
@@ -48,21 +53,16 @@ export function TaskDetail({id}: {id: string}) {
             aria-label="Back to tasks"
             display="inline-grid"
             placeItems="center"
-            boxSize="28px"
-            flexShrink={0}
-            borderRadius="full"
-            bg={colors.fill.gray}
-            color={colors.text.primary}
-            _hover={{bg: colors.fill.grayHover}}
+            {...prototypeBack}
           >
             ←
           </Link>
           {todo && (
             <>
-              <Heading as="h1" size="lg" overflowWrap="anywhere">
+              <Heading as="h1" {...prototypeHeading}>
                 {todo.title}
               </Heading>
-              <Text fontFamily="mono" fontSize="xs" color={colors.text.secondary}>
+              <Text fontFamily="monospace" fontSize="11px" color={colors.text.tertiary} ms="8px">
                 {todo.key}
               </Text>
             </>
@@ -85,33 +85,25 @@ export function TaskDetail({id}: {id: string}) {
           />
         </Box>
       ) : todo ? (
-        <Stack gap="16px" mt="16px">
-          <Text whiteSpace="pre-wrap" overflowWrap="anywhere">
+        <Stack gap="24px" mt="24px">
+          <Text
+            whiteSpace="pre-wrap"
+            overflowWrap="anywhere"
+            fontSize="sm"
+            color={todo.description ? colors.text.primary : colors.text.tertiary}
+          >
             {todo.description || 'No description.'}
           </Text>
           <Stack
             direction="row"
-            align="start"
+            align="center"
+            gap="12px"
             flexWrap="wrap"
             role="group"
             aria-label="Task actions"
           >
-            <Button
-              size="sm"
-              bg={colors.fill.brand}
-              color="white"
-              borderRadius="full"
-              _hover={{bg: colors.fill.brandHover}}
-              onClick={() => setEditing(true)}
-            >
-              <Box
-                as="span"
-                aria-hidden="true"
-                boxSize="16px"
-                bg="currentColor"
-                style={{mask: `url("${editIcon}") center / contain no-repeat`}}
-              />
-              Edit
+            <Button {...prototypePrimaryButton} onClick={() => setEditing(true)}>
+              Edit →
             </Button>
             <TaskCompletionButton todo={todo} onSave={setTodo} />
             <TaskDeleteButton todo={todo} onDelete={() => window.location.assign('/')} />

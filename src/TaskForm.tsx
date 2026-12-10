@@ -1,6 +1,13 @@
 import {Button, Field, Heading, Input, Stack, Text, Textarea} from '@chakra-ui/react';
 import {useState, type FormEvent} from 'react';
 import {colors} from './theme/tokens';
+import {
+  prototypeBack,
+  prototypeButton,
+  prototypeField,
+  prototypeHeading,
+  prototypePrimaryButton,
+} from './prototypeStyles';
 
 export type Todo = {
   id: string;
@@ -53,64 +60,64 @@ export function TaskForm({
   return (
     <form onSubmit={submit}>
       <Stack gap="16px">
-        <Stack direction="row" align="center" gap="12px">
+        <Stack direction="row" align="center" gap="12px" mb="8px">
           <Button
             size="xs"
             type="button"
             aria-label="Back"
             variant="ghost"
-            borderRadius="full"
-            bg={colors.fill.gray}
-            _hover={{bg: colors.fill.grayHover}}
+            {...prototypeBack}
             disabled={busy}
             onClick={onCancel}
           >
             ←
           </Button>
-          <Heading as="h1" size="lg" overflowWrap="anywhere">
+          <Heading as="h1" {...prototypeHeading}>
             {todo ? todo.title : 'New task'}
           </Heading>
           {todo && (
-            <Text fontFamily="mono" fontSize="xs" color={colors.text.secondary}>
+            <Text fontFamily="monospace" fontSize="11px" color={colors.text.tertiary}>
               {todo.key}
             </Text>
           )}
         </Stack>
-        <Field.Root required>
-          <Field.Label>
-            Task name <Field.RequiredIndicator />
+        <Field.Root gap="4px" required>
+          <Field.Label fontSize="12px" fontWeight="normal">
+            Task name <Field.RequiredIndicator order={-1} />
           </Field.Label>
-          <Input name="title" defaultValue={todo?.title} maxLength={200} autoFocus />
+          <Input {...prototypeField} name="title" defaultValue={todo?.title} maxLength={200} />
         </Field.Root>
-        <Field.Root>
-          <Field.Label>Description (Optional)</Field.Label>
-          <Textarea name="description" defaultValue={todo?.description} maxLength={10000} />
+        <Field.Root gap="4px">
+          <Field.Label fontSize="12px" fontWeight="normal">
+            Description (Optional)
+          </Field.Label>
+          <Textarea
+            {...prototypeField}
+            h="98px"
+            minH="98px"
+            py="10px"
+            resize="vertical"
+            name="description"
+            defaultValue={todo?.description}
+            maxLength={10000}
+          />
         </Field.Root>
         {error && (
           <Text role="alert" color={colors.text.danger}>
             {error}
           </Text>
         )}
-        <Stack direction={{base: 'column', sm: 'row'}} justify="space-between">
+        <Stack direction={{base: 'column-reverse', sm: 'row'}} justify="space-between">
           <Button
             type="button"
             variant="ghost"
-            bg={colors.fill.gray}
-            _hover={{bg: colors.fill.grayHover}}
-            borderRadius="full"
+            {...prototypeButton}
             disabled={busy}
             onClick={onCancel}
           >
             {todo ? 'Discard changes' : 'Cancel'}
           </Button>
-          <Button
-            type="submit"
-            loading={busy}
-            bg={colors.fill.brand}
-            _hover={{bg: colors.fill.brandHover}}
-            color="white"
-            borderRadius="full"
-          >
+          <Button type="submit" loading={busy} {...prototypePrimaryButton}>
             {todo ? 'Save changes' : 'Create task'} →
           </Button>
         </Stack>

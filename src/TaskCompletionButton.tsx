@@ -26,10 +26,11 @@ export function TaskCompletionButton({todo, onSave}: {todo: Todo; onSave: (todo:
   return (
     <Stack align="start">
       <Button
-        size="sm"
-        bg={todo.completed ? colors.fill.success : colors.fill.successSoft}
-        color={todo.completed ? colors.text.white : colors.fill.successHover}
-        _hover={{bg: todo.completed ? colors.fill.successHover : colors.fill.successSoftHover}}
+        variant="ghost"
+        minH="41px"
+        px="8px"
+        color={colors.text.primary}
+        _hover={{bg: colors.fill.gray}}
         borderRadius="full"
         loading={busy}
         onClick={changeCompletion}
@@ -40,17 +41,22 @@ export function TaskCompletionButton({todo, onSave}: {todo: Todo; onSave: (todo:
           aria-hidden="true"
           display="inline-grid"
           placeItems="center"
-          boxSize="18px"
-          border="1px solid currentColor"
+          boxSize="20px"
+          bg={todo.completed ? colors.fill.brand : colors.fill.white}
+          color={colors.text.white}
+          border="1px solid"
+          borderColor={todo.completed ? colors.fill.brand : colors.border.gray}
           borderRadius="full"
           flexShrink={0}
         >
-          <Box
-            as="span"
-            boxSize="14px"
-            bg="currentColor"
-            style={{mask: `url("${checkIcon}") center / contain no-repeat`}}
-          />
+          {todo.completed && (
+            <Box
+              as="span"
+              boxSize="14px"
+              bg="currentColor"
+              style={{mask: `url("${checkIcon}") center / contain no-repeat`}}
+            />
+          )}
         </Box>
         {label}
       </Button>
