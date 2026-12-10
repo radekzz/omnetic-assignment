@@ -130,9 +130,21 @@ test('creates and persists tasks with isolated, sequential keys', async ({page, 
   ).toBeVisible();
 
   const checkbox = page.getByRole('checkbox', {name: 'Completed: Review the updated assignment'});
+  const taskRow = page.getByRole('listitem').filter({has: checkbox});
+  const checkboxControl = taskRow.locator('[data-part="control"]');
+  await expect(page.getByRole('heading', {name: 'To-do', exact: true})).toHaveCSS(
+    'font-size',
+    '16px'
+  );
+  await expect(checkboxControl).not.toHaveCSS('background-color', 'rgb(21, 128, 61)');
   await checkbox.press('Space');
   await expect(completed.getByRole('link', {name: 'Review the updated assignment'})).toBeVisible();
   await expect(checkbox).toBeChecked();
+  await expect(completed.getByRole('heading', {name: 'Completed', exact: true})).toHaveCSS(
+    'font-size',
+    '16px'
+  );
+  await expect(checkboxControl).toHaveCSS('background-color', 'rgb(21, 128, 61)');
   await checkbox.press('Space');
   await expect(
     page

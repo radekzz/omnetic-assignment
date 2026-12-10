@@ -46,7 +46,14 @@ export function TaskRow({
           onCheckedChange={() => void act('completion')}
         >
           <Checkbox.HiddenInput aria-label={`Completed: ${todo.title}`} />
-          <Checkbox.Control borderRadius="full">
+          <Checkbox.Control
+            borderRadius="full"
+            _checked={{
+              bg: colors.fill.success,
+              borderColor: colors.fill.success,
+              color: colors.text.white,
+            }}
+          >
             <Checkbox.Indicator />
           </Checkbox.Control>
         </Checkbox.Root>

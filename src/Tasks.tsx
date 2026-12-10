@@ -3,7 +3,7 @@ import {useEffect, useState} from 'react';
 import {TaskForm, type Todo} from './TaskForm';
 import {TaskRow} from './TaskRow';
 import {formatDate} from './formatDate';
-import {colors} from './theme/tokens';
+import {colors, fontSizes} from './theme/tokens';
 import emptyTasks from './assets/empty-tasks.svg?url';
 
 async function loadTodos(): Promise<Todo[]> {
@@ -90,7 +90,7 @@ export function Tasks({username}: {username: string}) {
               >
                 <Heading
                   as="h2"
-                  size="sm"
+                  fontSize={fontSizes.text.base}
                   pb="8px"
                   borderBottom="1px solid"
                   borderColor={colors.fill.grayHover}
