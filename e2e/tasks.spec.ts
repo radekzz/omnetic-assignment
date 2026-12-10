@@ -1,0 +1,55 @@
+import {randomUUID} from 'node:crypto';
+import {expect, test, type APIRequestContext} from '@playwright/test';
+
+async function csrf(request: APIRequestContext) {
+  const response = await request.get('/api/auth/csrf');
+  expect(response.ok()).toBe(true);
+  return {'X-CSRF-Token': (await response.json()).token};
+}
+
+test('creates and persists tasks with isolated, sequential keys', async ({page, browser}) => {
+  const username = `e2e-${randomUUID()}`;
+  const password = 'example-password';
+  await page.goto('/');
+  await page.getByRole('button', {name: 'Register', exact: true}).click();
+  await page.getByLabel('Username').fill(username);
+  await page.getByLabel(/^Password/).fill(password);
+  await page.getByRole('button', {name: 'Register'}).click();
+  await page.getByRole('button', {name: 'Add task'}).click();
+  await page.getByLabel('Task name').fill('Review the assignment');
+  await page.getByLabel('Description').fill('Check the first task.');
+  await page.getByRole('button', {name: 'Create task'}).click();
+  await expect(page.getByText('ZEN00001')).toBeVisible();
+  await page.reload();
+  await expect(page.getByText('Review the assignment')).toBeVisible();
+
+  const headers = await csrf(page.request);
+  const results = await Promise.all(
+    ['Parallel A', 'Parallel B'].map((title) =>
+      page.request.post('/api/todos', {headers, data: {title}})
+    )
+  );
+  expect(results.map((response) => response.status())).toEqual([201, 201]);
+  const keys = await Promise.all(results.map(async (response) => (await response.json()).key));
+  expect(keys.sort()).toEqual(['ZEN00002', 'ZEN00003']);
+
+  const other = await browser.newContext();
+  try {
+    expect((await other.request.get('/api/todos')).status()).toBe(401);
+    const registration = await other.request.post('/api/auth/register', {
+      headers: await csrf(other.request),
+      data: {username: `e2e-${randomUUID()}`, password},
+    });
+    expect(registration.status()).toBe(201);
+    expect(await (await other.request.get('/api/todos')).json()).toEqual([]);
+    expect((await other.request.post('/api/todos', {data: {title: 'Blocked'}})).status()).toBe(403);
+    const first = await other.request.post('/api/todos', {
+      headers: await csrf(other.request),
+      data: {title: 'Another account'},
+    });
+    expect(first.status()).toBe(201);
+    expect((await first.json()).key).toBe('ZEN00001');
+  } finally {
+    await other.close();
+  }
+});

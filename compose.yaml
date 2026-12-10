@@ -18,6 +18,9 @@ services:
       DATABASE_DSN: 'pgsql:host=db;dbname=zentask'
       DATABASE_USER: zentask
       DATABASE_PASSWORD: local-dev
+      TODO_KEY_PREFIX: '${TODO_KEY_PREFIX:-ZEN}'
+      TODO_KEY_DIGITS: '${TODO_KEY_DIGITS:-5}'
+      PHP_CLI_SERVER_WORKERS: '4'
     depends_on:
       db:
         condition: service_healthy

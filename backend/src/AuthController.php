@@ -40,7 +40,7 @@ final class AuthController
     #[Route('/api/auth/register', methods: ['POST'])]
     public function register(Request $request): JsonResponse
     {
-        if ($error = $this->csrfError($request)) {
+        if ($error = Csrf::error($request)) {
             return $error;
         }
 
@@ -85,7 +85,7 @@ final class AuthController
     #[Route('/api/auth/login', methods: ['POST'])]
     public function login(Request $request): JsonResponse
     {
-        if ($error = $this->csrfError($request)) {
+        if ($error = Csrf::error($request)) {
             return $error;
         }
 
@@ -115,23 +115,13 @@ final class AuthController
     #[Route('/api/auth/logout', methods: ['POST'])]
     public function logout(Request $request): JsonResponse
     {
-        if ($error = $this->csrfError($request)) {
+        if ($error = Csrf::error($request)) {
             return $error;
         }
 
         $request->getSession()->invalidate();
 
         return new JsonResponse(null, 204);
-    }
-
-    private function csrfError(Request $request): ?JsonResponse
-    {
-        $token = $request->getSession()->get('csrf');
-        if (!is_string($token) || !hash_equals($token, $request->headers->get('X-CSRF-Token', ''))) {
-            return new JsonResponse(['message' => 'Your form expired. Please try again.'], 403);
-        }
-
-        return null;
     }
 
     private function signIn(Request $request, array $user): void

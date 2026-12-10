@@ -3,6 +3,7 @@ import {useEffect, useState, type FormEvent} from 'react';
 import {formatDate} from './formatDate';
 import {colors, fontFamily} from './theme/tokens';
 import logo from './assets/logo.svg?url';
+import {Tasks} from './Tasks';
 
 type User = {id: string; username: string};
 type AuthError = {message: string; errors?: Record<string, string>};
@@ -137,7 +138,7 @@ function AuthForm({
   );
 }
 
-function EmptyTaskList({user, onSignedOut}: {user: User; onSignedOut: () => void}) {
+function TaskScreen({user, onSignedOut}: {user: User; onSignedOut: () => void}) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
 
@@ -179,10 +180,7 @@ function EmptyTaskList({user, onSignedOut}: {user: User; onSignedOut: () => void
         <Text fontSize="sm" color={colors.text.secondary}>
           {formatDate(new Date())}
         </Text>
-        <Box textAlign="center" py="32px">
-          <Text fontWeight="semibold">You are amazing!</Text>
-          <Text fontSize="sm">There is no more task to do.</Text>
-        </Box>
+        <Tasks />
       </Box>
     </Box>
   );
@@ -227,7 +225,7 @@ export default function App() {
           Loading…
         </Text>
       ) : user ? (
-        <EmptyTaskList
+        <TaskScreen
           user={user}
           onSignedOut={() => {
             setMode('login');

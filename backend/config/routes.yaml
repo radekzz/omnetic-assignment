@@ -1,3 +1,6 @@
 api:
   resource: ../src/AuthController.php
   type: attribute
+todos:
+  resource: ../src/TodoController.php
+  type: attribute
