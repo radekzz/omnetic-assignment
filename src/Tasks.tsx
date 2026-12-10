@@ -1,14 +1,7 @@
-import {Box, Button, Field, Heading, Input, Link, Stack, Text, Textarea} from '@chakra-ui/react';
-import {useEffect, useState, type FormEvent} from 'react';
+import {Box, Button, Heading, Link, Stack, Text} from '@chakra-ui/react';
+import {useEffect, useState} from 'react';
+import {TaskForm, type Todo} from './TaskForm';
 import {colors} from './theme/tokens';
-
-export type Todo = {
-  id: string;
-  key: string;
-  title: string;
-  description: string;
-  completed: boolean;
-};
 
 async function loadTodos(): Promise<Todo[]> {
   const response = await fetch('/api/todos');
@@ -19,7 +12,6 @@ async function loadTodos(): Promise<Todo[]> {
 export function Tasks() {
   const [todos, setTodos] = useState<Todo[]>();
   const [adding, setAdding] = useState(false);
-  const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -37,36 +29,6 @@ export function Tasks() {
     };
   }, []);
 
-  async function create(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (busy) return;
-    const body = Object.fromEntries(new FormData(event.currentTarget));
-    setBusy(true);
-    setError('');
-    try {
-      const csrf = await fetch('/api/auth/csrf');
-      if (!csrf.ok) throw new Error();
-      const {token} = await csrf.json();
-      const response = await fetch('/api/todos', {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json', 'X-CSRF-Token': token},
-        body: JSON.stringify(body),
-      });
-      if (!response.ok) {
-        const failure = await response.json();
-        setError(failure.message ?? 'Could not create the task.');
-        return;
-      }
-      const todo: Todo = await response.json();
-      setTodos((items) => [...(items ?? []), todo]);
-      setAdding(false);
-    } catch {
-      setError('Could not create the task. Please try again.');
-    } finally {
-      setBusy(false);
-    }
-  }
-
   return (
     <Stack gap="16px" mt="16px">
       {error && (
@@ -75,45 +37,13 @@ export function Tasks() {
         </Text>
       )}
       {adding ? (
-        <form onSubmit={create}>
-          <Stack gap="16px">
-            <Heading as="h2" size="md">
-              New task
-            </Heading>
-            <Field.Root required>
-              <Field.Label>
-                Task name <Field.RequiredIndicator />
-              </Field.Label>
-              <Input name="title" maxLength={200} autoFocus />
-            </Field.Root>
-            <Field.Root>
-              <Field.Label>Description (Optional)</Field.Label>
-              <Textarea name="description" maxLength={10000} />
-            </Field.Root>
-            <Stack direction="row" justify="space-between">
-              <Button
-                type="button"
-                variant="outline"
-                disabled={busy}
-                onClick={() => {
-                  setError('');
-                  setAdding(false);
-                }}
-              >
-                Cancel
-              </Button>
-              <Button
-                type="submit"
-                loading={busy}
-                bg={colors.fill.brand}
-                color="white"
-                borderRadius="full"
-              >
-                Create task →
-              </Button>
-            </Stack>
-          </Stack>
-        </form>
+        <TaskForm
+          onCancel={() => setAdding(false)}
+          onSave={(todo) => {
+            setTodos((items) => [...(items ?? []), todo]);
+            setAdding(false);
+          }}
+        />
       ) : todos ? (
         <>
           <Button

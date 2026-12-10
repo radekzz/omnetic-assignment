@@ -11,6 +11,46 @@ use Symfony\Component\Routing\Attribute\Route;
 
 final class TodoController
 {
+    #[Route('/api/todos/{id}', methods: ['PATCH'])]
+    public function edit(Request $request, string $id): JsonResponse
+    {
+        $user = $request->getSession()->get('user');
+        if ($user === null) {
+            return new JsonResponse(['message' => 'Sign in to continue.'], 401);
+        }
+        if ($error = Csrf::error($request)) {
+            return $error;
+        }
+        if (!$this->validId($id)) {
+            return new JsonResponse(['message' => 'Task not found.'], 404);
+        }
+
+        $data = json_decode($request->getContent(), true);
+        $title = $data['title'] ?? null;
+        $description = $data['description'] ?? null;
+        if (!is_array($data) || $data === [] || array_diff(array_keys($data), ['title', 'description'])
+            || (array_key_exists('title', $data) && !$this->validTitle($title))
+            || (array_key_exists('description', $data) && !$this->validDescription($description))) {
+            return new JsonResponse(['message' => 'Enter a task name or a valid description.'], 422);
+        }
+
+        $statement = Database::connect()->prepare(
+            'UPDATE todos SET title = COALESCE(?, title), description = COALESCE(?, description)
+             WHERE id = ? AND user_id = ? RETURNING id, todo_key AS key, title, description, completed'
+        );
+        $statement->execute([
+            $title === null ? null : trim($title),
+            $description === null ? null : trim($description),
+            $id,
+            $user['id'],
+        ]);
+        $todo = $statement->fetch(PDO::FETCH_ASSOC);
+
+        return $todo === false
+            ? new JsonResponse(['message' => 'Task not found.'], 404)
+            : new JsonResponse($todo);
+    }
+
     #[Route('/api/todos/{id}', methods: ['GET'])]
     public function detail(Request $request, string $id): JsonResponse
     {
@@ -20,7 +60,7 @@ final class TodoController
         }
 
         $todo = false;
-        if (preg_match('/\A[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}\z/i', $id)) {
+        if ($this->validId($id)) {
             $statement = Database::connect()->prepare(
                 'SELECT id, todo_key AS key, title, description, completed FROM todos WHERE id = ? AND user_id = ?'
             );
@@ -67,9 +107,7 @@ final class TodoController
         $data = json_decode($request->getContent(), true);
         $title = $data['title'] ?? null;
         $description = $data['description'] ?? '';
-        if (!is_string($title) || trim($title) === '' || strlen(trim($title)) > 200
-            || !is_string($description) || strlen($description) > 10000
-            || str_contains($title.$description, "\0")) {
+        if (!$this->validTitle($title) || !$this->validDescription($description)) {
             return new JsonResponse(['message' => 'Enter a task name and a valid description.'], 422);
         }
 
@@ -106,5 +144,21 @@ final class TodoController
         }
 
         return new JsonResponse($todo, 201);
+    }
+
+    private function validId(string $id): bool
+    {
+        return preg_match('/\A[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}\z/i', $id) === 1;
+    }
+
+    private function validTitle(mixed $title): bool
+    {
+        return is_string($title) && trim($title) !== '' && strlen(trim($title)) <= 200
+            && !str_contains($title, "\0");
+    }
+
+    private function validDescription(mixed $description): bool
+    {
+        return is_string($description) && strlen($description) <= 10000 && !str_contains($description, "\0");
     }
 }

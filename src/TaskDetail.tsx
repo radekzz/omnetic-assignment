@@ -1,11 +1,12 @@
-import {Box, Heading, Link, Stack, Text} from '@chakra-ui/react';
+import {Box, Button, Heading, Link, Stack, Text} from '@chakra-ui/react';
 import {useEffect, useState} from 'react';
-import type {Todo} from './Tasks';
+import {TaskForm, type Todo} from './TaskForm';
 import {colors} from './theme/tokens';
 
 export function TaskDetail({id}: {id: string}) {
   const [todo, setTodo] = useState<Todo>();
   const [error, setError] = useState('');
+  const [editing, setEditing] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -37,6 +38,17 @@ export function TaskDetail({id}: {id: string}) {
         <Text role="alert" mt="16px" color={colors.text.danger}>
           {error}
         </Text>
+      ) : todo && editing ? (
+        <Box mt="16px">
+          <TaskForm
+            todo={todo}
+            onCancel={() => setEditing(false)}
+            onSave={(saved) => {
+              setTodo(saved);
+              setEditing(false);
+            }}
+          />
+        </Box>
       ) : todo ? (
         <Stack gap="16px" mt="16px">
           <Stack direction="row" align="baseline" flexWrap="wrap">
@@ -50,6 +62,9 @@ export function TaskDetail({id}: {id: string}) {
           <Text whiteSpace="pre-wrap" overflowWrap="anywhere">
             {todo.description || 'No description.'}
           </Text>
+          <Button alignSelf="start" onClick={() => setEditing(true)} variant="outline">
+            Edit
+          </Button>
         </Stack>
       ) : (
         <Text role="status" mt="16px">

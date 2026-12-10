@@ -1,0 +1,91 @@
+import {Button, Field, Heading, Input, Stack, Text, Textarea} from '@chakra-ui/react';
+import {useState, type FormEvent} from 'react';
+import {colors} from './theme/tokens';
+
+export type Todo = {
+  id: string;
+  key: string;
+  title: string;
+  description: string;
+  completed: boolean;
+};
+
+export function TaskForm({
+  todo,
+  onSave,
+  onCancel,
+}: {
+  todo?: Todo;
+  onSave: (todo: Todo) => void;
+  onCancel: () => void;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy) return;
+    const body = Object.fromEntries(new FormData(event.currentTarget));
+    setBusy(true);
+    setError('');
+    try {
+      const csrf = await fetch('/api/auth/csrf');
+      if (!csrf.ok) throw new Error();
+      const {token} = await csrf.json();
+      const response = await fetch(todo ? `/api/todos/${todo.id}` : '/api/todos', {
+        method: todo ? 'PATCH' : 'POST',
+        headers: {'Content-Type': 'application/json', 'X-CSRF-Token': token},
+        body: JSON.stringify(body),
+      });
+      if (!response.ok) {
+        const failure = await response.json();
+        setError(failure.message ?? 'Could not save the task.');
+        return;
+      }
+      onSave(await response.json());
+    } catch {
+      setError('Could not save the task. Please try again.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form onSubmit={submit}>
+      <Stack gap="16px">
+        <Heading as="h2" size="md">
+          {todo ? 'Edit task' : 'New task'}
+        </Heading>
+        <Field.Root required>
+          <Field.Label>
+            Task name <Field.RequiredIndicator />
+          </Field.Label>
+          <Input name="title" defaultValue={todo?.title} maxLength={200} autoFocus />
+        </Field.Root>
+        <Field.Root>
+          <Field.Label>Description (Optional)</Field.Label>
+          <Textarea name="description" defaultValue={todo?.description} maxLength={10000} />
+        </Field.Root>
+        {error && (
+          <Text role="alert" color={colors.text.danger}>
+            {error}
+          </Text>
+        )}
+        <Stack direction="row" justify="space-between">
+          <Button type="button" variant="outline" disabled={busy} onClick={onCancel}>
+            {todo ? 'Discard changes' : 'Cancel'}
+          </Button>
+          <Button
+            type="submit"
+            loading={busy}
+            bg={colors.fill.brand}
+            color="white"
+            borderRadius="full"
+          >
+            {todo ? 'Save changes' : 'Create task'} →
+          </Button>
+        </Stack>
+      </Stack>
+    </form>
+  );
+}

@@ -29,8 +29,27 @@ test('creates and persists tasks with isolated, sequential keys', async ({page, 
   await expect(page.getByText('Check the first task.')).toBeVisible();
   await page.reload();
   await expect(page.getByRole('heading', {name: 'Review the assignment'})).toBeVisible();
+  await page.getByRole('button', {name: 'Edit', exact: true}).click();
+  await page.getByLabel('Task name').fill('Discard this');
+  await page.getByRole('button', {name: 'Discard changes'}).click();
+  await expect(page.getByRole('heading', {name: 'Review the assignment'})).toBeVisible();
+  await page.getByRole('button', {name: 'Edit', exact: true}).click();
+  await page.getByLabel('Task name').fill('Review the updated assignment');
+  await page.getByLabel('Description').fill('Updated description.');
+  await page.getByRole('button', {name: 'Save changes'}).click();
+  await expect(page.getByRole('heading', {name: 'Review the updated assignment'})).toBeVisible();
+  expect(
+    (
+      await page.request.patch(detailPath.replace('/tasks/', '/api/todos/'), {
+        data: {title: 'Blocked'},
+      })
+    ).status()
+  ).toBe(403);
+  await page.reload();
+  await expect(page.getByText('Updated description.')).toBeVisible();
+  await expect(page.getByText('ZEN00001')).toBeVisible();
   await page.getByRole('link', {name: 'Back to tasks'}).click();
-  await expect(page.getByRole('link', {name: 'Review the assignment'})).toBeVisible();
+  await expect(page.getByRole('link', {name: 'Review the updated assignment'})).toBeVisible();
 
   const headers = await csrf(page.request);
   const results = await Promise.all(
@@ -54,6 +73,11 @@ test('creates and persists tasks with isolated, sequential keys', async ({page, 
     const otherPage = await other.newPage();
     await otherPage.goto(detailPath);
     await expect(otherPage.getByRole('alert')).toHaveText('Task not found.');
+    const foreignEdit = await other.request.patch(detailPath.replace('/tasks/', '/api/todos/'), {
+      headers: await csrf(other.request),
+      data: {title: 'Foreign edit'},
+    });
+    expect(foreignEdit.status()).toBe(404);
     expect((await other.request.get('/api/todos/invalid-id')).status()).toBe(404);
     expect((await other.request.post('/api/todos', {data: {title: 'Blocked'}})).status()).toBe(403);
     const first = await other.request.post('/api/todos', {
