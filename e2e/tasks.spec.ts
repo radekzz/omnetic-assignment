@@ -23,12 +23,22 @@ test('creates and persists tasks with isolated, sequential keys', async ({page, 
     );
   await expect(page.getByRole('heading', {name: `Hello ${username}!`})).toBeVisible();
   await expect.poll(fitsViewport).toBe(true);
+  const emptyIllustration = page.locator('img[alt=""]');
+  await expect(emptyIllustration).toBeVisible();
+  await expect
+    .poll(() => emptyIllustration.evaluate((image: HTMLImageElement) => image.naturalWidth))
+    .toBeGreaterThan(0);
   await page.getByRole('button', {name: 'Add task'}).click();
   await expect(page.getByRole('heading', {name: 'New task', level: 1})).toBeVisible();
+  const cancel = await page.getByRole('button', {name: 'Cancel', exact: true}).boundingBox();
+  const create = await page.getByRole('button', {name: 'Create task'}).boundingBox();
+  expect(create?.y).toBeGreaterThan(cancel!.y);
+  expect(create?.width).toBe(cancel?.width);
   await page.getByLabel('Task name').fill('Review the assignment');
   await page.getByLabel('Description').fill('Check the first task.');
   await page.getByRole('button', {name: 'Create task'}).click();
   await expect(page.getByText('ZEN00001')).toBeVisible();
+  await expect(emptyIllustration).toHaveCount(0);
   await page.reload();
   await expect(page.getByText('Review the assignment')).toBeVisible();
   await page.getByRole('link', {name: 'Review the assignment'}).click();

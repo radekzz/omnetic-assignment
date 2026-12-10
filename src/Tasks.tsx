@@ -1,9 +1,10 @@
-import {Box, Button, Heading, Stack, Text} from '@chakra-ui/react';
+import {Box, Button, Heading, Image, Stack, Text} from '@chakra-ui/react';
 import {useEffect, useState} from 'react';
 import {TaskForm, type Todo} from './TaskForm';
 import {TaskRow} from './TaskRow';
 import {formatDate} from './formatDate';
 import {colors} from './theme/tokens';
+import emptyTasks from './assets/empty-tasks.svg?url';
 
 async function loadTodos(): Promise<Todo[]> {
   const response = await fetch('/api/todos');
@@ -73,6 +74,7 @@ export function Tasks({username}: {username: string}) {
         <>
           {!todos.some((todo) => !todo.completed) && (
             <Box textAlign="center" py="16px">
+              <Image src={emptyTasks} alt="" w="150px" h="130px" mx="auto" mb="8px" />
               <Text fontWeight="semibold">You are amazing!</Text>
               <Text fontSize="sm">There is no more task to do.</Text>
             </Box>

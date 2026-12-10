@@ -71,14 +71,23 @@ export function TaskForm({
             {error}
           </Text>
         )}
-        <Stack direction="row" justify="space-between">
-          <Button type="button" variant="outline" disabled={busy} onClick={onCancel}>
+        <Stack direction={{base: 'column', sm: 'row'}} justify="space-between">
+          <Button
+            type="button"
+            variant="ghost"
+            bg={colors.fill.gray}
+            _hover={{bg: colors.fill.grayHover}}
+            borderRadius="full"
+            disabled={busy}
+            onClick={onCancel}
+          >
             {todo ? 'Discard changes' : 'Cancel'}
           </Button>
           <Button
             type="submit"
             loading={busy}
             bg={colors.fill.brand}
+            _hover={{bg: colors.fill.brandHover}}
             color="white"
             borderRadius="full"
           >
