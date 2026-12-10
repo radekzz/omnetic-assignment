@@ -51,14 +51,16 @@ export function TaskRow({
           </Checkbox.Control>
         </Checkbox.Root>
         <Box flex="1" minW="0">
-          <Text fontWeight="medium">
-            <Link href={href}>{todo.title}</Link>{' '}
-            <Text as="span" fontFamily="mono" fontSize="xs" color={colors.text.secondary}>
+          <Text fontWeight="medium" fontSize="sm">
+            <Link href={href} color={todo.completed ? colors.text.secondary : colors.text.primary}>
+              {todo.title}
+            </Link>{' '}
+            <Text as="span" fontFamily="mono" fontSize="xs" color={colors.text.secondary} ms="4px">
               {todo.key}
             </Text>
           </Text>
           {todo.description && (
-            <Text fontSize="sm" color={colors.text.secondary}>
+            <Text fontSize="xs" color={colors.text.secondary}>
               {todo.description}
             </Text>
           )}

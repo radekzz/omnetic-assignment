@@ -30,6 +30,9 @@ test('creates and persists tasks with isolated, sequential keys', async ({page, 
     .toBeGreaterThan(0);
   await page.getByRole('button', {name: 'Add task'}).click();
   await expect(page.getByRole('heading', {name: 'New task', level: 1})).toBeVisible();
+  await page.getByRole('button', {name: 'Back', exact: true}).click();
+  await expect(page.getByRole('heading', {name: `Hello ${username}!`})).toBeVisible();
+  await page.getByRole('button', {name: 'Add task'}).click();
   const cancel = await page.getByRole('button', {name: 'Cancel', exact: true}).boundingBox();
   const create = await page.getByRole('button', {name: 'Create task'}).boundingBox();
   expect(create?.y).toBeGreaterThan(cancel!.y);
@@ -77,6 +80,8 @@ test('creates and persists tasks with isolated, sequential keys', async ({page, 
   await quickActions('Review the assignment').click();
   await page.getByRole('menuitem', {name: 'Edit'}).click();
   await expect(page).toHaveURL(`${detailPath}?edit=1`);
+  await expect(page.getByRole('heading', {name: 'Review the assignment', level: 1})).toBeVisible();
+  await expect(page.getByText('ZEN00001')).toBeVisible();
   await page.getByLabel('Task name').fill('Discard this');
   await page.getByRole('button', {name: 'Discard changes'}).click();
   await expect(page).toHaveURL(detailPath);

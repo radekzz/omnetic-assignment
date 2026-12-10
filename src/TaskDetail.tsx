@@ -41,15 +41,40 @@ export function TaskDetail({id}: {id: string}) {
 
   return (
     <Box bg="white" borderRadius="16px" p={{base: '16px', sm: '24px'}}>
-      <Link href="/" color={colors.fill.brand}>
-        ← Back to tasks
-      </Link>
+      {(!todo || !editing) && (
+        <Stack direction="row" align="center" gap="12px" flexWrap="wrap">
+          <Link
+            href="/"
+            aria-label="Back to tasks"
+            display="inline-grid"
+            placeItems="center"
+            boxSize="28px"
+            flexShrink={0}
+            borderRadius="full"
+            bg={colors.fill.gray}
+            color={colors.text.primary}
+            _hover={{bg: colors.fill.grayHover}}
+          >
+            ←
+          </Link>
+          {todo && (
+            <>
+              <Heading as="h1" size="lg" overflowWrap="anywhere">
+                {todo.title}
+              </Heading>
+              <Text fontFamily="mono" fontSize="xs" color={colors.text.secondary}>
+                {todo.key}
+              </Text>
+            </>
+          )}
+        </Stack>
+      )}
       {error ? (
         <Text role="alert" mt="16px" color={colors.text.danger}>
           {error}
         </Text>
       ) : todo && editing ? (
-        <Box mt="16px">
+        <Box>
           <TaskForm
             todo={todo}
             onCancel={closeEditor}
@@ -61,14 +86,6 @@ export function TaskDetail({id}: {id: string}) {
         </Box>
       ) : todo ? (
         <Stack gap="16px" mt="16px">
-          <Stack direction="row" align="baseline" flexWrap="wrap">
-            <Heading as="h1" size="lg" overflowWrap="anywhere">
-              {todo.title}
-            </Heading>
-            <Text fontFamily="mono" fontSize="xs" color={colors.text.secondary}>
-              {todo.key}
-            </Text>
-          </Stack>
           <Text whiteSpace="pre-wrap" overflowWrap="anywhere">
             {todo.description || 'No description.'}
           </Text>

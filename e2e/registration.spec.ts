@@ -7,7 +7,13 @@ test('registers, restores the session and prevents duplicate accounts', async ({
   await page.goto('/');
   await page.getByRole('button', {name: 'Register', exact: true}).click();
   await page.getByLabel('Username').fill(username);
-  await page.getByLabel(/^Password/).fill(password);
+  const passwordInput = page.getByLabel(/^Password/);
+  await passwordInput.fill(password);
+  await expect(passwordInput).toHaveAttribute('type', 'password');
+  await page.getByRole('button', {name: 'Show password'}).click();
+  await expect(passwordInput).toHaveAttribute('type', 'text');
+  await page.getByRole('button', {name: 'Hide password'}).click();
+  await expect(passwordInput).toHaveAttribute('type', 'password');
   await page.getByRole('button', {name: 'Register'}).click();
   await expect(page.getByRole('heading', {name: `Hello ${username}!`})).toBeVisible();
   await page.reload();

@@ -2,6 +2,8 @@ import {Box, Button, Field, Heading, Image, Input, Stack, Text} from '@chakra-ui
 import {useEffect, useState, type FormEvent} from 'react';
 import {colors, fontFamily} from './theme/tokens';
 import logo from './assets/logo.svg?url';
+import showIcon from './assets/icons/icon-show.svg?url';
+import hideIcon from './assets/icons/icon-hide.svg?url';
 import {Tasks} from './Tasks';
 import {TaskDetail} from './TaskDetail';
 
@@ -86,22 +88,35 @@ function AuthForm({
               <Field.Label>
                 Password <Field.RequiredIndicator />
               </Field.Label>
-              <Stack direction="row" w="full">
+              <Box position="relative" w="full">
                 <Input
                   size="sm"
+                  pe="40px"
                   name="password"
                   autoComplete={registering ? 'new-password' : 'current-password'}
                   type={showPassword ? 'text' : 'password'}
                 />
                 <Button
                   size="sm"
-                  variant="outline"
+                  variant="ghost"
                   type="button"
-                  onClick={() => setShowPassword(!showPassword)}
+                  position="absolute"
+                  insetInlineEnd="0"
+                  top="0"
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  onClick={() => setShowPassword((visible) => !visible)}
                 >
-                  {showPassword ? 'Hide' : 'Show'} password
+                  <Box
+                    as="span"
+                    aria-hidden="true"
+                    boxSize="16px"
+                    bg="currentColor"
+                    style={{
+                      mask: `url("${showPassword ? hideIcon : showIcon}") center / contain no-repeat`,
+                    }}
+                  />
                 </Button>
-              </Stack>
+              </Box>
               <Field.ErrorText>{error?.errors?.password}</Field.ErrorText>
             </Field.Root>
             {error && (
@@ -160,10 +175,25 @@ function TaskScreen({user, onSignedOut}: {user: User; onSignedOut: () => void}) 
 
   return (
     <Box maxW="760px" mx="auto">
-      <Stack direction="row" justify="space-between" align="center" py="24px">
-        <Image src={logo} alt="Zentask" h="28px" />
-        <Stack direction="row" align="center">
-          <Text overflowWrap="anywhere">{user.username}</Text>
+      <Stack direction="row" justify="space-between" align="center" gap="12px" py="24px">
+        <Image src={logo} alt="Zentask" h="28px" flexShrink={0} />
+        <Stack direction="row" align="center" minW="0">
+          <Box
+            aria-hidden="true"
+            display={{base: 'none', sm: 'grid'}}
+            placeItems="center"
+            boxSize="24px"
+            flexShrink={0}
+            borderRadius="full"
+            bg={colors.fill.darkBlue}
+            color={colors.text.white}
+            fontSize="xs"
+          >
+            {user.username.slice(0, 2).toUpperCase()}
+          </Box>
+          <Text fontSize="sm" overflowWrap="anywhere" minW="0">
+            {user.username}
+          </Text>
           <Button size="sm" variant="outline" loading={busy} onClick={logout}>
             Log out
           </Button>

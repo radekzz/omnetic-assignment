@@ -88,7 +88,13 @@ export function Tasks({username}: {username: string}) {
                 aria-label={completed ? 'Completed' : 'To-do'}
                 key={String(completed)}
               >
-                <Heading as="h2" size="sm">
+                <Heading
+                  as="h2"
+                  size="sm"
+                  pb="8px"
+                  borderBottom="1px solid"
+                  borderColor={colors.fill.grayHover}
+                >
                   {completed ? 'Completed' : 'To-do'}
                 </Heading>
                 <Stack as="ul" gap="12px" mt="12px" listStyle="none">

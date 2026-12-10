@@ -53,9 +53,29 @@ export function TaskForm({
   return (
     <form onSubmit={submit}>
       <Stack gap="16px">
-        <Heading as="h1" size="lg">
-          {todo ? 'Edit task' : 'New task'}
-        </Heading>
+        <Stack direction="row" align="center" gap="12px">
+          <Button
+            size="xs"
+            type="button"
+            aria-label="Back"
+            variant="ghost"
+            borderRadius="full"
+            bg={colors.fill.gray}
+            _hover={{bg: colors.fill.grayHover}}
+            disabled={busy}
+            onClick={onCancel}
+          >
+            ←
+          </Button>
+          <Heading as="h1" size="lg" overflowWrap="anywhere">
+            {todo ? todo.title : 'New task'}
+          </Heading>
+          {todo && (
+            <Text fontFamily="mono" fontSize="xs" color={colors.text.secondary}>
+              {todo.key}
+            </Text>
+          )}
+        </Stack>
         <Field.Root required>
           <Field.Label>
             Task name <Field.RequiredIndicator />
