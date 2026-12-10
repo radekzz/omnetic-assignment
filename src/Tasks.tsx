@@ -1,8 +1,14 @@
-import {Box, Button, Field, Heading, Input, Stack, Text, Textarea} from '@chakra-ui/react';
+import {Box, Button, Field, Heading, Input, Link, Stack, Text, Textarea} from '@chakra-ui/react';
 import {useEffect, useState, type FormEvent} from 'react';
 import {colors} from './theme/tokens';
 
-type Todo = {id: string; key: string; title: string; description: string; completed: boolean};
+export type Todo = {
+  id: string;
+  key: string;
+  title: string;
+  description: string;
+  completed: boolean;
+};
 
 async function loadTodos(): Promise<Todo[]> {
   const response = await fetch('/api/todos');
@@ -133,7 +139,7 @@ export function Tasks() {
                 {todos.map((todo) => (
                   <Box as="li" key={todo.id} overflowWrap="anywhere">
                     <Text fontWeight="medium">
-                      {todo.title}{' '}
+                      <Link href={`/tasks/${todo.id}`}>{todo.title}</Link>{' '}
                       <Text as="span" fontFamily="mono" fontSize="xs" color={colors.text.secondary}>
                         {todo.key}
                       </Text>

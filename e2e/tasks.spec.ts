@@ -22,6 +22,15 @@ test('creates and persists tasks with isolated, sequential keys', async ({page, 
   await expect(page.getByText('ZEN00001')).toBeVisible();
   await page.reload();
   await expect(page.getByText('Review the assignment')).toBeVisible();
+  await page.getByRole('link', {name: 'Review the assignment'}).click();
+  const detailPath = new URL(page.url()).pathname;
+  expect(detailPath).toMatch(/^\/tasks\//);
+  await expect(page.getByRole('heading', {name: 'Review the assignment'})).toBeVisible();
+  await expect(page.getByText('Check the first task.')).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('heading', {name: 'Review the assignment'})).toBeVisible();
+  await page.getByRole('link', {name: 'Back to tasks'}).click();
+  await expect(page.getByRole('link', {name: 'Review the assignment'})).toBeVisible();
 
   const headers = await csrf(page.request);
   const results = await Promise.all(
@@ -42,6 +51,10 @@ test('creates and persists tasks with isolated, sequential keys', async ({page, 
     });
     expect(registration.status()).toBe(201);
     expect(await (await other.request.get('/api/todos')).json()).toEqual([]);
+    const otherPage = await other.newPage();
+    await otherPage.goto(detailPath);
+    await expect(otherPage.getByRole('alert')).toHaveText('Task not found.');
+    expect((await other.request.get('/api/todos/invalid-id')).status()).toBe(404);
     expect((await other.request.post('/api/todos', {data: {title: 'Blocked'}})).status()).toBe(403);
     const first = await other.request.post('/api/todos', {
       headers: await csrf(other.request),

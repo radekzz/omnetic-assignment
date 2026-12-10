@@ -4,6 +4,7 @@ import {formatDate} from './formatDate';
 import {colors, fontFamily} from './theme/tokens';
 import logo from './assets/logo.svg?url';
 import {Tasks} from './Tasks';
+import {TaskDetail} from './TaskDetail';
 
 type User = {id: string; username: string};
 type AuthError = {message: string; errors?: Record<string, string>};
@@ -139,6 +140,7 @@ function AuthForm({
 }
 
 function TaskScreen({user, onSignedOut}: {user: User; onSignedOut: () => void}) {
+  const taskId = /^\/tasks\/([^/]+)$/.exec(window.location.pathname)?.[1];
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
 
@@ -173,15 +175,19 @@ function TaskScreen({user, onSignedOut}: {user: User; onSignedOut: () => void}) 
           Could not log out. Please try again.
         </Text>
       )}
-      <Box bg="white" borderRadius="16px" p={{base: '16px', sm: '24px'}}>
-        <Heading as="h1" size="lg">
-          Hello {user.username}!
-        </Heading>
-        <Text fontSize="sm" color={colors.text.secondary}>
-          {formatDate(new Date())}
-        </Text>
-        <Tasks />
-      </Box>
+      {taskId ? (
+        <TaskDetail id={taskId} />
+      ) : (
+        <Box bg="white" borderRadius="16px" p={{base: '16px', sm: '24px'}}>
+          <Heading as="h1" size="lg">
+            Hello {user.username}!
+          </Heading>
+          <Text fontSize="sm" color={colors.text.secondary}>
+            {formatDate(new Date())}
+          </Text>
+          <Tasks />
+        </Box>
+      )}
     </Box>
   );
 }

@@ -11,6 +11,30 @@ use Symfony\Component\Routing\Attribute\Route;
 
 final class TodoController
 {
+    #[Route('/api/todos/{id}', methods: ['GET'])]
+    public function detail(Request $request, string $id): JsonResponse
+    {
+        $user = $request->getSession()->get('user');
+        if ($user === null) {
+            return new JsonResponse(['message' => 'Sign in to continue.'], 401);
+        }
+
+        $todo = false;
+        if (preg_match('/\A[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}\z/i', $id)) {
+            $statement = Database::connect()->prepare(
+                'SELECT id, todo_key AS key, title, description, completed FROM todos WHERE id = ? AND user_id = ?'
+            );
+            $statement->execute([$id, $user['id']]);
+            $todo = $statement->fetch(PDO::FETCH_ASSOC);
+        }
+
+        return new JsonResponse(
+            $todo === false ? ['message' => 'Task not found.'] : $todo,
+            $todo === false ? 404 : 200,
+            ['Cache-Control' => 'no-store'],
+        );
+    }
+
     #[Route('/api/todos', methods: ['GET'])]
     public function list(Request $request): JsonResponse
     {

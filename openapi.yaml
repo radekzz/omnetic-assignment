@@ -135,6 +135,25 @@ paths:
           description: Task key range exhausted
         '422':
           description: Invalid task name or description
+  /api/todos/{id}:
+    get:
+      security: [{session: []}]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: {type: string, format: uuid}
+      responses:
+        '200':
+          description: The requested task owned by the signed-in user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Todo'
+        '401':
+          description: No authenticated session
+        '404':
+          description: Task not found
 components:
   parameters:
     CsrfToken:
