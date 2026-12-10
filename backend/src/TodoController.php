@@ -28,19 +28,23 @@ final class TodoController
         $data = json_decode($request->getContent(), true);
         $title = $data['title'] ?? null;
         $description = $data['description'] ?? null;
-        if (!is_array($data) || $data === [] || array_diff(array_keys($data), ['title', 'description'])
+        $completed = $data['completed'] ?? null;
+        if (!is_array($data) || $data === [] || array_diff(array_keys($data), ['title', 'description', 'completed'])
             || (array_key_exists('title', $data) && !$this->validTitle($title))
-            || (array_key_exists('description', $data) && !$this->validDescription($description))) {
-            return new JsonResponse(['message' => 'Enter a task name or a valid description.'], 422);
+            || (array_key_exists('description', $data) && !$this->validDescription($description))
+            || (array_key_exists('completed', $data) && !is_bool($completed))) {
+            return new JsonResponse(['message' => 'Provide a valid task name, description, or completion state.'], 422);
         }
 
         $statement = Database::connect()->prepare(
-            'UPDATE todos SET title = COALESCE(?, title), description = COALESCE(?, description)
+            'UPDATE todos SET title = COALESCE(?, title), description = COALESCE(?, description),
+             completed = COALESCE(?, completed)
              WHERE id = ? AND user_id = ? RETURNING id, todo_key AS key, title, description, completed'
         );
         $statement->execute([
             $title === null ? null : trim($title),
             $description === null ? null : trim($description),
+            $completed === null ? null : ($completed ? 'true' : 'false'),
             $id,
             $user['id'],
         ]);

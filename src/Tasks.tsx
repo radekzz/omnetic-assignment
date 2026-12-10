@@ -1,6 +1,7 @@
 import {Box, Button, Heading, Link, Stack, Text} from '@chakra-ui/react';
 import {useEffect, useState} from 'react';
 import {TaskForm, type Todo} from './TaskForm';
+import {TaskCompletionButton} from './TaskCompletionButton';
 import {colors} from './theme/tokens';
 
 async function loadTodos(): Promise<Todo[]> {
@@ -55,35 +56,57 @@ export function Tasks() {
           >
             Add task +
           </Button>
-          {todos.length === 0 ? (
+          {!todos.some((todo) => !todo.completed) && (
             <Box textAlign="center" py="16px">
               <Text fontWeight="semibold">You are amazing!</Text>
               <Text fontSize="sm">There is no more task to do.</Text>
             </Box>
-          ) : (
-            <Box>
-              <Heading as="h2" size="sm">
-                To-do
-              </Heading>
-              <Stack as="ul" gap="12px" mt="12px" listStyle="none">
-                {todos.map((todo) => (
-                  <Box as="li" key={todo.id} overflowWrap="anywhere">
-                    <Text fontWeight="medium">
-                      <Link href={`/tasks/${todo.id}`}>{todo.title}</Link>{' '}
-                      <Text as="span" fontFamily="mono" fontSize="xs" color={colors.text.secondary}>
-                        {todo.key}
-                      </Text>
-                    </Text>
-                    {todo.description && (
-                      <Text fontSize="sm" color={colors.text.secondary}>
-                        {todo.description}
-                      </Text>
-                    )}
-                  </Box>
-                ))}
-              </Stack>
-            </Box>
           )}
+          {([false, true] as const).map((completed) => {
+            const group = todos.filter((todo) => todo.completed === completed);
+            if (!group.length) return null;
+            return (
+              <Box
+                as="section"
+                aria-label={completed ? 'Completed' : 'To-do'}
+                key={String(completed)}
+              >
+                <Heading as="h2" size="sm">
+                  {completed ? 'Completed' : 'To-do'}
+                </Heading>
+                <Stack as="ul" gap="12px" mt="12px" listStyle="none">
+                  {group.map((todo) => (
+                    <Box as="li" key={todo.id} overflowWrap="anywhere">
+                      <Text fontWeight="medium">
+                        <Link href={`/tasks/${todo.id}`}>{todo.title}</Link>{' '}
+                        <Text
+                          as="span"
+                          fontFamily="mono"
+                          fontSize="xs"
+                          color={colors.text.secondary}
+                        >
+                          {todo.key}
+                        </Text>
+                      </Text>
+                      {todo.description && (
+                        <Text fontSize="sm" color={colors.text.secondary}>
+                          {todo.description}
+                        </Text>
+                      )}
+                      <TaskCompletionButton
+                        todo={todo}
+                        onSave={(saved) => {
+                          setTodos((items) =>
+                            items?.map((item) => (item.id === saved.id ? saved : item))
+                          );
+                        }}
+                      />
+                    </Box>
+                  ))}
+                </Stack>
+              </Box>
+            );
+          })}
         </>
       ) : (
         !error && <Text role="status">Loading tasks…</Text>

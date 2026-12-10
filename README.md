@@ -1,7 +1,7 @@
 # Zentask
 
 Authentication supports registration, login, logout, CSRF validation and session restoration.
-Signed-in users can create tasks, see their own list, open task details and edit the title or description.
+Signed-in users can create tasks, see their own list, open task details, edit the title or description, and mark tasks as completed or incomplete.
 Set `TODO_KEY_PREFIX` and `TODO_KEY_DIGITS` before starting Compose to change the format of new keys. Existing keys stay immutable and numbering continues per user.
 
 ## Run locally

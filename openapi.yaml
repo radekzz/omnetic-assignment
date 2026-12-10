@@ -169,6 +169,7 @@ paths:
               properties:
                 title: {type: string}
                 description: {type: string}
+                completed: {type: boolean}
       responses:
         '200':
           description: Task updated

@@ -50,8 +50,32 @@ test('creates and persists tasks with isolated, sequential keys', async ({page, 
   await expect(page.getByText('ZEN00001')).toBeVisible();
   await page.getByRole('link', {name: 'Back to tasks'}).click();
   await expect(page.getByRole('link', {name: 'Review the updated assignment'})).toBeVisible();
+  await page
+    .getByRole('button', {name: 'Mark as completed: Review the updated assignment'})
+    .click();
+  const completed = page.getByRole('region', {name: 'Completed', exact: true});
+  await expect(completed.getByRole('link', {name: 'Review the updated assignment'})).toBeVisible();
+  await page.reload();
+  await completed.getByRole('link', {name: 'Review the updated assignment'}).click();
+  await page
+    .getByRole('button', {name: 'Mark as incomplete: Review the updated assignment'})
+    .click();
+  await expect(
+    page.getByRole('button', {name: 'Mark as completed: Review the updated assignment'})
+  ).toBeVisible();
+  await page.getByRole('link', {name: 'Back to tasks'}).click();
+  await expect(
+    page
+      .getByRole('region', {name: 'To-do'})
+      .getByRole('link', {name: 'Review the updated assignment'})
+  ).toBeVisible();
 
   const headers = await csrf(page.request);
+  const invalidCompletion = await page.request.patch(detailPath.replace('/tasks/', '/api/todos/'), {
+    headers,
+    data: {completed: 'false'},
+  });
+  expect(invalidCompletion.status()).toBe(422);
   const results = await Promise.all(
     ['Parallel A', 'Parallel B'].map((title) =>
       page.request.post('/api/todos', {headers, data: {title}})
@@ -75,7 +99,7 @@ test('creates and persists tasks with isolated, sequential keys', async ({page, 
     await expect(otherPage.getByRole('alert')).toHaveText('Task not found.');
     const foreignEdit = await other.request.patch(detailPath.replace('/tasks/', '/api/todos/'), {
       headers: await csrf(other.request),
-      data: {title: 'Foreign edit'},
+      data: {completed: true},
     });
     expect(foreignEdit.status()).toBe(404);
     expect((await other.request.get('/api/todos/invalid-id')).status()).toBe(404);
