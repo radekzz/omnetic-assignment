@@ -40,6 +40,7 @@ test('registers, restores the session and prevents duplicate accounts', async ({
   expect(blockedLogout.status()).toBe(403);
   const logout = page.getByRole('button', {name: 'Log out'});
   await expect(logout).toBeVisible();
+  await expect(logout).toHaveCSS('border-radius', '16px');
   await logout.hover();
   await expect(logout).toHaveCSS('background-color', 'rgb(230, 232, 239)');
   await logout.click();

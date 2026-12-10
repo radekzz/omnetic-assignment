@@ -199,6 +199,7 @@ function TaskScreen({user, onSignedOut}: {user: User; onSignedOut: () => void}) 
           <Button
             size="sm"
             variant="outline"
+            borderRadius={prototypeCard.borderRadius}
             borderColor={colors.border.gray}
             _hover={{bg: colors.fill.grayHover, borderColor: colors.text.tertiary}}
             transition="background-color 150ms ease, border-color 150ms ease"
