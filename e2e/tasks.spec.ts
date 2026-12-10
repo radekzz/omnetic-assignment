@@ -24,6 +24,7 @@ test('creates and persists tasks with isolated, sequential keys', async ({page, 
   await expect(page.getByText('Review the assignment')).toBeVisible();
   await page.getByRole('link', {name: 'Review the assignment'}).click();
   const detailPath = new URL(page.url()).pathname;
+  const taskApi = detailPath.replace('/tasks/', '/api/todos/');
   expect(detailPath).toMatch(/^\/tasks\//);
   await expect(page.getByRole('heading', {name: 'Review the assignment'})).toBeVisible();
   await expect(page.getByText('Check the first task.')).toBeVisible();
@@ -84,6 +85,7 @@ test('creates and persists tasks with isolated, sequential keys', async ({page, 
   expect(results.map((response) => response.status())).toEqual([201, 201]);
   const keys = await Promise.all(results.map(async (response) => (await response.json()).key));
   expect(keys.sort()).toEqual(['ZEN00002', 'ZEN00003']);
+  expect((await page.request.delete(taskApi)).status()).toBe(403);
 
   const other = await browser.newContext();
   try {
@@ -102,6 +104,9 @@ test('creates and persists tasks with isolated, sequential keys', async ({page, 
       data: {completed: true},
     });
     expect(foreignEdit.status()).toBe(404);
+    expect(
+      (await other.request.delete(taskApi, {headers: await csrf(other.request)})).status()
+    ).toBe(404);
     expect((await other.request.get('/api/todos/invalid-id')).status()).toBe(404);
     expect((await other.request.post('/api/todos', {data: {title: 'Blocked'}})).status()).toBe(403);
     const first = await other.request.post('/api/todos', {
@@ -113,4 +118,25 @@ test('creates and persists tasks with isolated, sequential keys', async ({page, 
   } finally {
     await other.close();
   }
+
+  await page.reload();
+  const newest = page.getByRole('listitem').filter({hasText: 'ZEN00003'});
+  await expect(newest).toBeVisible();
+  page.once('dialog', (dialog) => dialog.dismiss());
+  await newest.getByRole('button', {name: /^Delete:/}).click();
+  await expect(newest).toBeVisible();
+  page.once('dialog', (dialog) => dialog.accept());
+  await newest.getByRole('button', {name: /^Delete:/}).click();
+  await expect(newest).toHaveCount(0);
+
+  const next = await page.request.post('/api/todos', {headers, data: {title: 'After deletion'}});
+  expect(next.status()).toBe(201);
+  expect((await next.json()).key).toBe('ZEN00004');
+
+  await page.getByRole('link', {name: 'Review the updated assignment'}).click();
+  page.once('dialog', (dialog) => dialog.accept());
+  await page.getByRole('button', {name: 'Delete: Review the updated assignment'}).click();
+  await expect(page).toHaveURL('/');
+  await expect(page.getByRole('link', {name: 'Review the updated assignment'})).toHaveCount(0);
+  expect((await page.request.get(taskApi)).status()).toBe(404);
 });

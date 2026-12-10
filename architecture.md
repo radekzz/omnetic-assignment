@@ -1,6 +1,6 @@
 # Zentask architecture
 
-Zentask is a React and Chakra UI client backed by a Symfony JSON API and PostgreSQL. The current application supports session authentication, creating, listing, opening and editing personal tasks, and changing their completion state. The API has no deletion operation.
+Zentask is a React and Chakra UI client backed by a Symfony JSON API and PostgreSQL. The current application supports session authentication, creating, listing, opening, editing and deleting personal tasks, and changing their completion state.
 
 ## Request path
 
@@ -39,7 +39,7 @@ The browser uses `/` for the main screen and `/tasks/<uuid>` for detail. Ordinar
 
 The browser first asks `/api/auth/me` for the current account. Successful login and registration regenerate the session identifier and clear the previous CSRF token. A mutation obtains a token from `GET /api/auth/csrf` and sends it in `X-CSRF-Token`. The client receives the public user ID and username. The password hash stays server-side.
 
-The `users` table stores account identity, password hash, and the per-user task counter. The `todos` table stores a UUID, owner, human-readable key, sequence number, title, description, and completion state. Access to a task by UUID also requires the authenticated owner. A foreign task and a missing task both return `404`. Edits accept only title, description, and the boolean completion state. See the [key allocation ADR](docs/adr/0001-task-persistence-and-keys.md).
+The `users` table stores account identity, password hash, and the per-user task counter. The `todos` table stores a UUID, owner, human-readable key, sequence number, title, description, and completion state. Access to a task by UUID also requires the authenticated owner. A foreign task and a missing task both return `404`. Edits accept only title, description, and the boolean completion state. Deleting a task leaves its owner's counter unchanged. See the [key allocation ADR](docs/adr/0001-task-persistence-and-keys.md).
 
 ## Configuration and operational limits
 

@@ -11,6 +11,28 @@ use Symfony\Component\Routing\Attribute\Route;
 
 final class TodoController
 {
+    #[Route('/api/todos/{id}', methods: ['DELETE'])]
+    public function delete(Request $request, string $id): JsonResponse
+    {
+        $user = $request->getSession()->get('user');
+        if ($user === null) {
+            return new JsonResponse(['message' => 'Sign in to continue.'], 401);
+        }
+        if ($error = Csrf::error($request)) {
+            return $error;
+        }
+        if (!$this->validId($id)) {
+            return new JsonResponse(['message' => 'Task not found.'], 404);
+        }
+
+        $statement = Database::connect()->prepare('DELETE FROM todos WHERE id = ? AND user_id = ?');
+        $statement->execute([$id, $user['id']]);
+
+        return $statement->rowCount() === 0
+            ? new JsonResponse(['message' => 'Task not found.'], 404)
+            : new JsonResponse(null, 204);
+    }
+
     #[Route('/api/todos/{id}', methods: ['PATCH'])]
     public function edit(Request $request, string $id): JsonResponse
     {

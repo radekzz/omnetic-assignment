@@ -185,6 +185,19 @@ paths:
           description: Task not found
         '422':
           description: Invalid payload
+    delete:
+      security: [{session: []}]
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+      responses:
+        '204':
+          description: Task deleted
+        '401':
+          description: No authenticated session
+        '403':
+          description: Missing or invalid CSRF token
+        '404':
+          description: Task not found
 components:
   parameters:
     CsrfToken:

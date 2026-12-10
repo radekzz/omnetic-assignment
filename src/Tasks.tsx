@@ -2,6 +2,7 @@ import {Box, Button, Heading, Link, Stack, Text} from '@chakra-ui/react';
 import {useEffect, useState} from 'react';
 import {TaskForm, type Todo} from './TaskForm';
 import {TaskCompletionButton} from './TaskCompletionButton';
+import {TaskDeleteButton} from './TaskDeleteButton';
 import {colors} from './theme/tokens';
 
 async function loadTodos(): Promise<Todo[]> {
@@ -99,6 +100,12 @@ export function Tasks() {
                           setTodos((items) =>
                             items?.map((item) => (item.id === saved.id ? saved : item))
                           );
+                        }}
+                      />
+                      <TaskDeleteButton
+                        todo={todo}
+                        onDelete={() => {
+                          setTodos((items) => items?.filter((item) => item.id !== todo.id));
                         }}
                       />
                     </Box>

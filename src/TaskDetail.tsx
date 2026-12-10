@@ -2,6 +2,7 @@ import {Box, Button, Heading, Link, Stack, Text} from '@chakra-ui/react';
 import {useEffect, useState} from 'react';
 import {TaskForm, type Todo} from './TaskForm';
 import {TaskCompletionButton} from './TaskCompletionButton';
+import {TaskDeleteButton} from './TaskDeleteButton';
 import {colors} from './theme/tokens';
 
 export function TaskDetail({id}: {id: string}) {
@@ -67,6 +68,7 @@ export function TaskDetail({id}: {id: string}) {
             Edit
           </Button>
           <TaskCompletionButton todo={todo} onSave={setTodo} />
+          <TaskDeleteButton todo={todo} onDelete={() => window.location.assign('/')} />
         </Stack>
       ) : (
         <Text role="status" mt="16px">
