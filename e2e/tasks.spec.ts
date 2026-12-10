@@ -15,7 +15,16 @@ test('creates and persists tasks with isolated, sequential keys', async ({page, 
   await page.getByLabel('Username').fill(username);
   await page.getByLabel(/^Password/).fill(password);
   await page.getByRole('button', {name: 'Register'}).click();
+  const desktopViewport = page.viewportSize()!;
+  await page.setViewportSize({width: 320, height: 800});
+  const fitsViewport = () =>
+    page.evaluate(
+      () => document.documentElement.scrollWidth <= document.documentElement.clientWidth
+    );
+  await expect(page.getByRole('heading', {name: `Hello ${username}!`})).toBeVisible();
+  await expect.poll(fitsViewport).toBe(true);
   await page.getByRole('button', {name: 'Add task'}).click();
+  await expect(page.getByRole('heading', {name: 'New task', level: 1})).toBeVisible();
   await page.getByLabel('Task name').fill('Review the assignment');
   await page.getByLabel('Description').fill('Check the first task.');
   await page.getByRole('button', {name: 'Create task'}).click();
@@ -28,6 +37,10 @@ test('creates and persists tasks with isolated, sequential keys', async ({page, 
   expect(detailPath).toMatch(/^\/tasks\//);
   await expect(page.getByRole('heading', {name: 'Review the assignment'})).toBeVisible();
   await expect(page.getByText('Check the first task.')).toBeVisible();
+  const detailActions = page.getByRole('group', {name: 'Task actions'});
+  await expect(detailActions.getByRole('button')).toHaveCount(3);
+  await expect.poll(fitsViewport).toBe(true);
+  await page.setViewportSize(desktopViewport);
   await page.reload();
   await expect(page.getByRole('heading', {name: 'Review the assignment'})).toBeVisible();
   await page.getByRole('link', {name: 'Back to tasks'}).click();
@@ -45,7 +58,7 @@ test('creates and persists tasks with isolated, sequential keys', async ({page, 
   await page.getByRole('button', {name: 'Discard changes'}).click();
   await expect(page).toHaveURL(detailPath);
   await expect(page.getByRole('heading', {name: 'Review the assignment'})).toBeVisible();
-  await page.getByRole('button', {name: 'Edit', exact: true}).click();
+  await detailActions.getByRole('button', {name: /^Edit/}).click();
   await page.getByLabel('Task name').fill('Review the updated assignment');
   await page.getByLabel('Description').fill('Updated description.');
   await page.getByRole('button', {name: 'Save changes'}).click();

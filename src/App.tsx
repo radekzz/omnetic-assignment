@@ -1,6 +1,5 @@
 import {Box, Button, Field, Heading, Image, Input, Stack, Text} from '@chakra-ui/react';
 import {useEffect, useState, type FormEvent} from 'react';
-import {formatDate} from './formatDate';
 import {colors, fontFamily} from './theme/tokens';
 import logo from './assets/logo.svg?url';
 import {Tasks} from './Tasks';
@@ -179,13 +178,7 @@ function TaskScreen({user, onSignedOut}: {user: User; onSignedOut: () => void}) 
         <TaskDetail id={taskId} />
       ) : (
         <Box bg="white" borderRadius="16px" p={{base: '16px', sm: '24px'}}>
-          <Heading as="h1" size="lg">
-            Hello {user.username}!
-          </Heading>
-          <Text fontSize="sm" color={colors.text.secondary}>
-            {formatDate(new Date())}
-          </Text>
-          <Tasks />
+          <Tasks username={user.username} />
         </Box>
       )}
     </Box>

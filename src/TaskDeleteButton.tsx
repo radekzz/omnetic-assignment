@@ -26,7 +26,9 @@ export function TaskDeleteButton({todo, onDelete}: {todo: Todo; onDelete: () => 
     <Stack align="start">
       <Button
         size="sm"
-        variant="outline"
+        bg={colors.fill.gray}
+        _hover={{bg: colors.fill.grayHover}}
+        borderRadius="full"
         color={colors.text.danger}
         loading={busy}
         onClick={deleteTask}

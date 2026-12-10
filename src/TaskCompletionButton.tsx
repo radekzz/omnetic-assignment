@@ -26,7 +26,8 @@ export function TaskCompletionButton({todo, onSave}: {todo: Todo; onSave: (todo:
     <Stack align="start">
       <Button
         size="sm"
-        variant="outline"
+        variant="ghost"
+        borderRadius="full"
         loading={busy}
         onClick={changeCompletion}
         aria-label={`${label}: ${todo.title}`}

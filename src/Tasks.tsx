@@ -2,6 +2,7 @@ import {Box, Button, Heading, Stack, Text} from '@chakra-ui/react';
 import {useEffect, useState} from 'react';
 import {TaskForm, type Todo} from './TaskForm';
 import {TaskRow} from './TaskRow';
+import {formatDate} from './formatDate';
 import {colors} from './theme/tokens';
 
 async function loadTodos(): Promise<Todo[]> {
@@ -10,7 +11,7 @@ async function loadTodos(): Promise<Todo[]> {
   return response.json();
 }
 
-export function Tasks() {
+export function Tasks({username}: {username: string}) {
   const [todos, setTodos] = useState<Todo[]>();
   const [adding, setAdding] = useState(false);
   const [error, setError] = useState('');
@@ -31,7 +32,30 @@ export function Tasks() {
   }, []);
 
   return (
-    <Stack gap="16px" mt="16px">
+    <Stack gap="16px">
+      {!adding && (
+        <Stack direction="row" justify="space-between" align="start" gap="12px">
+          <Box minW="0">
+            <Heading as="h1" size="lg" overflowWrap="anywhere">
+              Hello {username}!
+            </Heading>
+            <Text fontSize="sm" color={colors.text.tertiary}>
+              {formatDate(new Date())}
+            </Text>
+          </Box>
+          <Button
+            flexShrink={0}
+            bg={colors.fill.brand}
+            color="white"
+            borderRadius="full"
+            _hover={{bg: colors.fill.brandHover}}
+            disabled={!todos}
+            onClick={() => setAdding(true)}
+          >
+            Add task +
+          </Button>
+        </Stack>
+      )}
       {error && (
         <Text role="alert" color={colors.text.danger}>
           {error}
@@ -47,15 +71,6 @@ export function Tasks() {
         />
       ) : todos ? (
         <>
-          <Button
-            alignSelf="end"
-            bg={colors.fill.brand}
-            color="white"
-            borderRadius="full"
-            onClick={() => setAdding(true)}
-          >
-            Add task +
-          </Button>
           {!todos.some((todo) => !todo.completed) && (
             <Box textAlign="center" py="16px">
               <Text fontWeight="semibold">You are amazing!</Text>

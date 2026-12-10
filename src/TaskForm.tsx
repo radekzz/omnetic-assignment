@@ -53,7 +53,7 @@ export function TaskForm({
   return (
     <form onSubmit={submit}>
       <Stack gap="16px">
-        <Heading as="h2" size="md">
+        <Heading as="h1" size="lg">
           {todo ? 'Edit task' : 'New task'}
         </Heading>
         <Field.Root required>

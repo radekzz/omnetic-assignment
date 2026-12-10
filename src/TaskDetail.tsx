@@ -71,11 +71,26 @@ export function TaskDetail({id}: {id: string}) {
           <Text whiteSpace="pre-wrap" overflowWrap="anywhere">
             {todo.description || 'No description.'}
           </Text>
-          <Button alignSelf="start" onClick={() => setEditing(true)} variant="outline">
-            Edit
-          </Button>
-          <TaskCompletionButton todo={todo} onSave={setTodo} />
-          <TaskDeleteButton todo={todo} onDelete={() => window.location.assign('/')} />
+          <Stack
+            direction="row"
+            align="start"
+            flexWrap="wrap"
+            role="group"
+            aria-label="Task actions"
+          >
+            <Button
+              size="sm"
+              bg={colors.fill.brand}
+              color="white"
+              borderRadius="full"
+              _hover={{bg: colors.fill.brandHover}}
+              onClick={() => setEditing(true)}
+            >
+              Edit →
+            </Button>
+            <TaskCompletionButton todo={todo} onSave={setTodo} />
+            <TaskDeleteButton todo={todo} onDelete={() => window.location.assign('/')} />
+          </Stack>
         </Stack>
       ) : (
         <Text role="status" mt="16px">
