@@ -1,8 +1,8 @@
 import {Box, Button, Checkbox, Link, Menu, Portal, Stack, Text} from '@chakra-ui/react';
 import {useState} from 'react';
-import type {Todo} from './TaskForm';
-import {removeTask, setTaskCompletion} from './taskMutations';
-import {colors} from './theme/tokens';
+import type {Todo} from '../types';
+import {removeTask, setTaskCompletion} from '../api';
+import {colors} from '../../theme/tokens';
 
 export function TaskRow({
   todo,

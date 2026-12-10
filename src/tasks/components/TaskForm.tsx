@@ -1,21 +1,15 @@
 import {Button, Field, Heading, Input, Stack, Text, Textarea} from '@chakra-ui/react';
 import {useState, type FormEvent} from 'react';
-import {colors} from './theme/tokens';
+import {colors} from '../../theme/tokens';
+import {saveTask} from '../api';
+import type {Todo} from '../types';
 import {
   prototypeBack,
   prototypeButton,
   prototypeField,
   prototypeHeading,
   prototypePrimaryButton,
-} from './prototypeStyles';
-
-export type Todo = {
-  id: string;
-  key: string;
-  title: string;
-  description: string;
-  completed: boolean;
-};
+} from '../../theme/prototypeStyles';
 
 export function TaskForm({
   todo,
@@ -36,14 +30,7 @@ export function TaskForm({
     setBusy(true);
     setError('');
     try {
-      const csrf = await fetch('/api/auth/csrf');
-      if (!csrf.ok) throw new Error();
-      const {token} = await csrf.json();
-      const response = await fetch(todo ? `/api/todos/${todo.id}` : '/api/todos', {
-        method: todo ? 'PATCH' : 'POST',
-        headers: {'Content-Type': 'application/json', 'X-CSRF-Token': token},
-        body: JSON.stringify(body),
-      });
+      const response = await saveTask(body, todo?.id);
       if (!response.ok) {
         const failure = await response.json();
         setError(failure.message ?? 'Could not save the task.');

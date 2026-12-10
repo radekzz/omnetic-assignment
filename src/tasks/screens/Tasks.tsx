@@ -1,17 +1,13 @@
 import {Box, Button, Heading, Image, Stack, Text} from '@chakra-ui/react';
 import {useEffect, useState} from 'react';
-import {TaskForm, type Todo} from './TaskForm';
-import {TaskRow} from './TaskRow';
-import {formatDate} from './formatDate';
-import {colors, fontSizes} from './theme/tokens';
-import {prototypeHeading, prototypePrimaryButton} from './prototypeStyles';
-import emptyTasks from './assets/empty-tasks.svg?url';
-
-async function loadTodos(): Promise<Todo[]> {
-  const response = await fetch('/api/todos');
-  if (!response.ok) throw new Error();
-  return response.json();
-}
+import {TaskForm} from '../components/TaskForm';
+import {TaskRow} from '../components/TaskRow';
+import {loadTodos} from '../api';
+import type {Todo} from '../types';
+import {formatDate} from '../../utils/formatDate';
+import {colors, fontSizes} from '../../theme/tokens';
+import {prototypeHeading, prototypePrimaryButton} from '../../theme/prototypeStyles';
+import emptyTasks from '../../assets/empty-tasks.svg?url';
 
 export function Tasks({username}: {username: string}) {
   const [todos, setTodos] = useState<Todo[]>();

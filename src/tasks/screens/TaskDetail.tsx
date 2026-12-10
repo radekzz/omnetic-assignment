@@ -1,15 +1,17 @@
 import {Box, Button, Heading, Link, Stack, Text} from '@chakra-ui/react';
 import {useEffect, useState} from 'react';
-import {TaskForm, type Todo} from './TaskForm';
-import {TaskCompletionButton} from './TaskCompletionButton';
-import {TaskDeleteButton} from './TaskDeleteButton';
-import {colors} from './theme/tokens';
+import {TaskForm} from '../components/TaskForm';
+import {TaskCompletionButton} from '../components/TaskCompletionButton';
+import {TaskDeleteButton} from '../components/TaskDeleteButton';
+import {loadTodo} from '../api';
+import type {Todo} from '../types';
+import {colors} from '../../theme/tokens';
 import {
   prototypeBack,
   prototypeCard,
   prototypeHeading,
   prototypePrimaryButton,
-} from './prototypeStyles';
+} from '../../theme/prototypeStyles';
 
 export function TaskDetail({id}: {id: string}) {
   const [todo, setTodo] = useState<Todo>();
@@ -27,9 +29,7 @@ export function TaskDetail({id}: {id: string}) {
     const controller = new AbortController();
     async function load() {
       try {
-        const response = await fetch(`/api/todos/${encodeURIComponent(id)}`, {
-          signal: controller.signal,
-        });
+        const response = await loadTodo(id, controller.signal);
         if (response.status === 404) {
           setError('Task not found.');
           return;

@@ -1,9 +1,9 @@
 import {Button, Stack, Text} from '@chakra-ui/react';
 import {useState} from 'react';
-import type {Todo} from './TaskForm';
-import {removeTask} from './taskMutations';
-import {colors} from './theme/tokens';
-import {prototypeButton} from './prototypeStyles';
+import type {Todo} from '../types';
+import {removeTask} from '../api';
+import {colors} from '../../theme/tokens';
+import {prototypeButton} from '../../theme/prototypeStyles';
 
 export function TaskDeleteButton({todo, onDelete}: {todo: Todo; onDelete: () => void}) {
   const [busy, setBusy] = useState(false);

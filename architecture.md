@@ -12,15 +12,17 @@ In development, Vite serves the frontend and forwards relative `/api` requests t
 
 ## Frontend
 
-| File                                       | Responsibility                                                                                                                          |
-| ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
-| [src/index.tsx](src/index.tsx)             | Mounts React and the frontend providers.                                                                                                |
-| [src/App.tsx](src/App.tsx)                 | Checks the session, renders registration or login, and switches between the signed-in task list and a task URL. It also handles logout. |
-| [src/Tasks.tsx](src/Tasks.tsx)             | Loads the signed-in user's tasks, displays the list, and opens the create form.                                                         |
-| [src/TaskDetail.tsx](src/TaskDetail.tsx)   | Loads the task identified by the URL and manages its detail and edit views.                                                             |
-| [src/TaskForm.tsx](src/TaskForm.tsx)       | Shares the create and edit input fields and sends the corresponding mutation with a CSRF token.                                         |
-| [src/theme/tokens.ts](src/theme/tokens.ts) | Defines the shared visual tokens used by the UI.                                                                                        |
-| [vite.config.ts](vite.config.ts)           | Configures the frontend build and the local API proxy target.                                                                           |
+| File                                           | Responsibility                                                                                           |
+| ---------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| [src/index.tsx](src/index.tsx)                 | Mounts React and the frontend providers.                                                                 |
+| [src/App.tsx](src/App.tsx)                     | Checks the session and selects the signed-in or signed-out screen.                                       |
+| [src/auth/](src/auth/)                         | Holds the sign-in and registration form and authentication requests.                                     |
+| [src/tasks/screens/](src/tasks/screens/)       | Holds the signed-in shell and logout, task list, and detail/editor screens.                              |
+| [src/tasks/components/](src/tasks/components/) | Holds shared task UI, including the form, list row, and action buttons.                                  |
+| [src/tasks/api.ts](src/tasks/api.ts)           | Reads and writes tasks. Mutations include a CSRF token.                                                  |
+| [src/theme/](src/theme/)                       | Holds plain global CSS, shared Chakra style props and design tokens. Chakra supplies the baseline reset. |
+| [src/utils/](src/utils/)                       | Holds shared utilities and their Jest tests.                                                             |
+| [vite.config.ts](vite.config.ts)               | Configures the frontend build and the local API proxy target.                                            |
 
 The browser uses `/` for the main screen and `/tasks/<uuid>` for detail. Ordinary links change the URL and React interprets the location after loading. A direct detail link or reload runs the same session and task requests.
 

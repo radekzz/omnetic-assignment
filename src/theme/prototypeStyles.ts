@@ -1,4 +1,4 @@
-import {colors, fontSizes, fontWeights, radii} from './theme/tokens';
+import {colors, fontSizes, fontWeights, radii} from './tokens';
 
 export const prototypeCard = {
   bg: colors.fill.white,
