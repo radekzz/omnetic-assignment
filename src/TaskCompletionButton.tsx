@@ -30,7 +30,7 @@ export function TaskCompletionButton({todo, onSave}: {todo: Todo; onSave: (todo:
         minH="41px"
         px="8px"
         color={colors.text.primary}
-        _hover={{bg: colors.fill.gray}}
+        _hover={{bg: 'transparent'}}
         borderRadius="full"
         loading={busy}
         onClick={changeCompletion}

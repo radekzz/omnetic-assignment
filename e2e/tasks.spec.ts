@@ -54,6 +54,8 @@ test('creates and persists tasks with isolated, sequential keys', async ({page, 
   await expect(detailActions.getByRole('button')).toHaveCount(3);
   await expect(detailActions.getByRole('button', {name: 'Edit →', exact: true})).toBeVisible();
   const pendingCompletion = detailActions.getByRole('button', {name: /^Mark as completed:/});
+  await pendingCompletion.hover();
+  await expect(pendingCompletion).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
   await expect(pendingCompletion.locator('[aria-hidden="true"]')).toHaveCSS(
     'background-color',
     'rgb(255, 255, 255)'
@@ -109,6 +111,8 @@ test('creates and persists tasks with isolated, sequential keys', async ({page, 
   const completedAction = page.getByRole('button', {
     name: 'Mark as incomplete: Review the updated assignment',
   });
+  await completedAction.hover();
+  await expect(completedAction).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
   await expect(completedAction.locator('[aria-hidden="true"]')).toHaveCSS(
     'background-color',
     'rgb(15, 98, 254)'
