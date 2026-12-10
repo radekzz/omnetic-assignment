@@ -8,7 +8,14 @@ import {colors} from './theme/tokens';
 export function TaskDetail({id}: {id: string}) {
   const [todo, setTodo] = useState<Todo>();
   const [error, setError] = useState('');
-  const [editing, setEditing] = useState(false);
+  const [editing, setEditing] = useState(
+    () => new URLSearchParams(location.search).get('edit') === '1'
+  );
+
+  function closeEditor() {
+    if (location.search) history.replaceState(null, '', location.pathname);
+    setEditing(false);
+  }
 
   useEffect(() => {
     const controller = new AbortController();
@@ -44,10 +51,10 @@ export function TaskDetail({id}: {id: string}) {
         <Box mt="16px">
           <TaskForm
             todo={todo}
-            onCancel={() => setEditing(false)}
+            onCancel={closeEditor}
             onSave={(saved) => {
               setTodo(saved);
-              setEditing(false);
+              closeEditor();
             }}
           />
         </Box>

@@ -1,6 +1,7 @@
 import {Button, Stack, Text} from '@chakra-ui/react';
 import {useState} from 'react';
 import type {Todo} from './TaskForm';
+import {setTaskCompletion} from './taskMutations';
 import {colors} from './theme/tokens';
 
 export function TaskCompletionButton({todo, onSave}: {todo: Todo; onSave: (todo: Todo) => void}) {
@@ -13,16 +14,7 @@ export function TaskCompletionButton({todo, onSave}: {todo: Todo; onSave: (todo:
     setBusy(true);
     setError(false);
     try {
-      const csrf = await fetch('/api/auth/csrf');
-      if (!csrf.ok) throw new Error();
-      const {token} = await csrf.json();
-      const response = await fetch(`/api/todos/${todo.id}`, {
-        method: 'PATCH',
-        headers: {'Content-Type': 'application/json', 'X-CSRF-Token': token},
-        body: JSON.stringify({completed: !todo.completed}),
-      });
-      if (!response.ok) throw new Error();
-      onSave(await response.json());
+      onSave(await setTaskCompletion(todo));
     } catch {
       setError(true);
     } finally {

@@ -1,8 +1,7 @@
-import {Box, Button, Heading, Link, Stack, Text} from '@chakra-ui/react';
+import {Box, Button, Heading, Stack, Text} from '@chakra-ui/react';
 import {useEffect, useState} from 'react';
 import {TaskForm, type Todo} from './TaskForm';
-import {TaskCompletionButton} from './TaskCompletionButton';
-import {TaskDeleteButton} from './TaskDeleteButton';
+import {TaskRow} from './TaskRow';
 import {colors} from './theme/tokens';
 
 async function loadTodos(): Promise<Todo[]> {
@@ -77,38 +76,18 @@ export function Tasks() {
                 </Heading>
                 <Stack as="ul" gap="12px" mt="12px" listStyle="none">
                   {group.map((todo) => (
-                    <Box as="li" key={todo.id} overflowWrap="anywhere">
-                      <Text fontWeight="medium">
-                        <Link href={`/tasks/${todo.id}`}>{todo.title}</Link>{' '}
-                        <Text
-                          as="span"
-                          fontFamily="mono"
-                          fontSize="xs"
-                          color={colors.text.secondary}
-                        >
-                          {todo.key}
-                        </Text>
-                      </Text>
-                      {todo.description && (
-                        <Text fontSize="sm" color={colors.text.secondary}>
-                          {todo.description}
-                        </Text>
-                      )}
-                      <TaskCompletionButton
-                        todo={todo}
-                        onSave={(saved) => {
-                          setTodos((items) =>
-                            items?.map((item) => (item.id === saved.id ? saved : item))
-                          );
-                        }}
-                      />
-                      <TaskDeleteButton
-                        todo={todo}
-                        onDelete={() => {
-                          setTodos((items) => items?.filter((item) => item.id !== todo.id));
-                        }}
-                      />
-                    </Box>
+                    <TaskRow
+                      key={todo.id}
+                      todo={todo}
+                      onSave={(saved) => {
+                        setTodos((items) =>
+                          items?.map((item) => (item.id === saved.id ? saved : item))
+                        );
+                      }}
+                      onDelete={() => {
+                        setTodos((items) => items?.filter((item) => item.id !== todo.id));
+                      }}
+                    />
                   ))}
                 </Stack>
               </Box>

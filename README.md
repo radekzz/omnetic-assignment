@@ -2,6 +2,7 @@
 
 Authentication supports registration, login, logout, CSRF validation and session restoration.
 Signed-in users can create, list, open, edit and delete personal tasks, and mark them as completed or incomplete.
+The list has a completion checkbox and a quick-actions menu for each task.
 Set `TODO_KEY_PREFIX` and `TODO_KEY_DIGITS` before starting Compose to change the format of new keys. Existing keys stay immutable and numbering continues per user.
 
 ## Run locally

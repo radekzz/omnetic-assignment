@@ -24,6 +24,8 @@ In development, Vite serves the frontend and forwards relative `/api` requests t
 
 The browser uses `/` for the main screen and `/tasks/<uuid>` for detail. Ordinary links change the URL and React interprets the location after loading. A direct detail link or reload runs the same session and task requests.
 
+Each list row has a completion checkbox and a Chakra quick-actions menu. The menu's Edit action opens the detail editor via `?edit=1`. List and detail controls share the same CSRF-protected completion and deletion requests.
+
 ## Backend and storage
 
 | File                                                             | Responsibility                                                                                                                      |

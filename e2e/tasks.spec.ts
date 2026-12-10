@@ -30,9 +30,20 @@ test('creates and persists tasks with isolated, sequential keys', async ({page, 
   await expect(page.getByText('Check the first task.')).toBeVisible();
   await page.reload();
   await expect(page.getByRole('heading', {name: 'Review the assignment'})).toBeVisible();
-  await page.getByRole('button', {name: 'Edit', exact: true}).click();
+  await page.getByRole('link', {name: 'Back to tasks'}).click();
+  const quickActions = (title: string) =>
+    page.getByRole('button', {name: `Quick actions: ${title}`});
+  await quickActions('Review the assignment').press('Enter');
+  await expect(page.getByRole('menu')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('menu')).not.toBeVisible();
+  await expect(quickActions('Review the assignment')).toBeFocused();
+  await quickActions('Review the assignment').click();
+  await page.getByRole('menuitem', {name: 'Edit'}).click();
+  await expect(page).toHaveURL(`${detailPath}?edit=1`);
   await page.getByLabel('Task name').fill('Discard this');
   await page.getByRole('button', {name: 'Discard changes'}).click();
+  await expect(page).toHaveURL(detailPath);
   await expect(page.getByRole('heading', {name: 'Review the assignment'})).toBeVisible();
   await page.getByRole('button', {name: 'Edit', exact: true}).click();
   await page.getByLabel('Task name').fill('Review the updated assignment');
@@ -51,9 +62,8 @@ test('creates and persists tasks with isolated, sequential keys', async ({page, 
   await expect(page.getByText('ZEN00001')).toBeVisible();
   await page.getByRole('link', {name: 'Back to tasks'}).click();
   await expect(page.getByRole('link', {name: 'Review the updated assignment'})).toBeVisible();
-  await page
-    .getByRole('button', {name: 'Mark as completed: Review the updated assignment'})
-    .click();
+  await quickActions('Review the updated assignment').click();
+  await page.getByRole('menuitem', {name: 'Complete', exact: true}).click();
   const completed = page.getByRole('region', {name: 'Completed', exact: true});
   await expect(completed.getByRole('link', {name: 'Review the updated assignment'})).toBeVisible();
   await page.reload();
@@ -65,6 +75,17 @@ test('creates and persists tasks with isolated, sequential keys', async ({page, 
     page.getByRole('button', {name: 'Mark as completed: Review the updated assignment'})
   ).toBeVisible();
   await page.getByRole('link', {name: 'Back to tasks'}).click();
+  await expect(
+    page
+      .getByRole('region', {name: 'To-do'})
+      .getByRole('link', {name: 'Review the updated assignment'})
+  ).toBeVisible();
+
+  const checkbox = page.getByRole('checkbox', {name: 'Completed: Review the updated assignment'});
+  await checkbox.press('Space');
+  await expect(completed.getByRole('link', {name: 'Review the updated assignment'})).toBeVisible();
+  await expect(checkbox).toBeChecked();
+  await checkbox.press('Space');
   await expect(
     page
       .getByRole('region', {name: 'To-do'})
@@ -122,11 +143,13 @@ test('creates and persists tasks with isolated, sequential keys', async ({page, 
   await page.reload();
   const newest = page.getByRole('listitem').filter({hasText: 'ZEN00003'});
   await expect(newest).toBeVisible();
+  await newest.getByRole('button', {name: /^Quick actions:/}).click();
   page.once('dialog', (dialog) => dialog.dismiss());
-  await newest.getByRole('button', {name: /^Delete:/}).click();
+  await page.getByRole('menuitem', {name: 'Delete'}).click();
   await expect(newest).toBeVisible();
+  await newest.getByRole('button', {name: /^Quick actions:/}).click();
   page.once('dialog', (dialog) => dialog.accept());
-  await newest.getByRole('button', {name: /^Delete:/}).click();
+  await page.getByRole('menuitem', {name: 'Delete'}).click();
   await expect(newest).toHaveCount(0);
 
   const next = await page.request.post('/api/todos', {headers, data: {title: 'After deletion'}});

@@ -1,6 +1,7 @@
 import {Button, Stack, Text} from '@chakra-ui/react';
 import {useState} from 'react';
 import type {Todo} from './TaskForm';
+import {removeTask} from './taskMutations';
 import {colors} from './theme/tokens';
 
 export function TaskDeleteButton({todo, onDelete}: {todo: Todo; onDelete: () => void}) {
@@ -12,14 +13,7 @@ export function TaskDeleteButton({todo, onDelete}: {todo: Todo; onDelete: () => 
     setBusy(true);
     setError(false);
     try {
-      const csrf = await fetch('/api/auth/csrf');
-      if (!csrf.ok) throw new Error();
-      const {token} = await csrf.json();
-      const response = await fetch(`/api/todos/${todo.id}`, {
-        method: 'DELETE',
-        headers: {'X-CSRF-Token': token},
-      });
-      if (!response.ok) throw new Error();
+      await removeTask(todo.id);
       onDelete();
     } catch {
       setError(true);
