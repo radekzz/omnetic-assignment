@@ -132,8 +132,9 @@ final class TodoController
 
         $data = json_decode($request->getContent(), true);
         $title = $data['title'] ?? null;
-        $description = $data['description'] ?? '';
-        if (!$this->validTitle($title) || !$this->validDescription($description)) {
+        $description = is_array($data) && array_key_exists('description', $data) ? $data['description'] : '';
+        if (!is_array($data) || array_diff(array_keys($data), ['title', 'description'])
+            || !$this->validTitle($title) || !$this->validDescription($description)) {
             return new JsonResponse(['message' => 'Enter a task name and a valid description.'], 422);
         }
 
