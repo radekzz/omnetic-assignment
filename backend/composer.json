@@ -1,0 +1,16 @@
+{
+  "name": "zentask/api",
+  "require": {
+    "php": "^8.4",
+    "ext-pdo": "*",
+    "ext-pdo_pgsql": "*",
+    "symfony/framework-bundle": "7.4.*",
+    "symfony/password-hasher": "7.4.*",
+    "symfony/yaml": "7.4.*"
+  },
+  "autoload": {
+    "psr-4": {
+      "App\\": "src/"
+    }
+  }
+}

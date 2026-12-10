@@ -1,0 +1,73 @@
+openapi: 3.1.0
+info:
+  title: Zentask API
+  version: 0.1.0
+paths:
+  /api/auth/csrf:
+    get:
+      responses:
+        '200':
+          description: CSRF token bound to the session cookie
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [token]
+                properties:
+                  token: {type: string}
+  /api/auth/me:
+    get:
+      security:
+        - session: []
+      responses:
+        '200':
+          description: Signed-in user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '401':
+          description: No authenticated session
+  /api/auth/register:
+    post:
+      parameters:
+        - in: header
+          name: X-CSRF-Token
+          required: true
+          schema: {type: string}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, password]
+              properties:
+                username: {type: string, maxLength: 40}
+                password: {type: string, format: password}
+      responses:
+        '201':
+          description: Account created and session cookie set
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '403':
+          description: Missing or invalid CSRF token
+        '409':
+          description: Username already taken
+        '422':
+          description: Invalid username or password
+components:
+  securitySchemes:
+    session:
+      type: apiKey
+      in: cookie
+      name: zentask_session
+  schemas:
+    User:
+      type: object
+      required: [id, username]
+      properties:
+        id: {type: string, format: uuid}
+        username: {type: string}

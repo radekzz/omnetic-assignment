@@ -1,0 +1,7 @@
+framework:
+  session:
+    enabled: true
+    name: zentask_session
+    cookie_httponly: true
+    cookie_samesite: lax
+    cookie_secure: auto
