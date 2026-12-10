@@ -4,6 +4,7 @@ import {TaskForm, type Todo} from './TaskForm';
 import {TaskCompletionButton} from './TaskCompletionButton';
 import {TaskDeleteButton} from './TaskDeleteButton';
 import {colors} from './theme/tokens';
+import editIcon from './assets/icons/icon-edit.svg?url';
 
 export function TaskDetail({id}: {id: string}) {
   const [todo, setTodo] = useState<Todo>();
@@ -86,7 +87,14 @@ export function TaskDetail({id}: {id: string}) {
               _hover={{bg: colors.fill.brandHover}}
               onClick={() => setEditing(true)}
             >
-              Edit →
+              <Box
+                as="span"
+                aria-hidden="true"
+                boxSize="16px"
+                bg="currentColor"
+                style={{mask: `url("${editIcon}") center / contain no-repeat`}}
+              />
+              Edit
             </Button>
             <TaskCompletionButton todo={todo} onSave={setTodo} />
             <TaskDeleteButton todo={todo} onDelete={() => window.location.assign('/')} />

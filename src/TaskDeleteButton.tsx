@@ -26,10 +26,10 @@ export function TaskDeleteButton({todo, onDelete}: {todo: Todo; onDelete: () => 
     <Stack align="start">
       <Button
         size="sm"
-        bg={colors.fill.gray}
-        _hover={{bg: colors.fill.grayHover}}
+        bg={colors.fill.danger}
+        _hover={{bg: colors.fill.dangerHover}}
         borderRadius="full"
-        color={colors.text.danger}
+        color={colors.text.white}
         loading={busy}
         onClick={deleteTask}
         aria-label={`Delete: ${todo.title}`}

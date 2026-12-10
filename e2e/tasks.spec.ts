@@ -49,6 +49,19 @@ test('creates and persists tasks with isolated, sequential keys', async ({page, 
   await expect(page.getByText('Check the first task.')).toBeVisible();
   const detailActions = page.getByRole('group', {name: 'Task actions'});
   await expect(detailActions.getByRole('button')).toHaveCount(3);
+  const pencil = detailActions
+    .getByRole('button', {name: 'Edit', exact: true})
+    .locator('[aria-hidden="true"]');
+  await expect(pencil).toHaveCSS('mask-image', /data:image\/svg\+xml|icon-edit\.svg/);
+  const pendingCompletion = detailActions.getByRole('button', {name: /^Mark as completed:/});
+  await expect(pendingCompletion).toHaveCSS('background-color', 'rgb(220, 252, 231)');
+  await expect(pendingCompletion.locator('[aria-hidden="true"] > span')).toHaveCSS(
+    'mask-image',
+    /data:image\/svg\+xml|icon-check\.svg/
+  );
+  const deleteAction = detailActions.getByRole('button', {name: /^Delete:/});
+  await expect(deleteAction).toHaveCSS('background-color', 'rgb(185, 28, 28)');
+  await expect(deleteAction).toHaveCSS('color', 'rgb(255, 255, 255)');
   await expect.poll(fitsViewport).toBe(true);
   await page.setViewportSize(desktopViewport);
   await page.reload();
@@ -91,9 +104,16 @@ test('creates and persists tasks with isolated, sequential keys', async ({page, 
   await expect(completed.getByRole('link', {name: 'Review the updated assignment'})).toBeVisible();
   await page.reload();
   await completed.getByRole('link', {name: 'Review the updated assignment'}).click();
-  await page
-    .getByRole('button', {name: 'Mark as incomplete: Review the updated assignment'})
-    .click();
+  await page.mouse.move(0, 0);
+  const completedAction = page.getByRole('button', {
+    name: 'Mark as incomplete: Review the updated assignment',
+  });
+  await expect(completedAction).toHaveCSS('background-color', 'rgb(21, 128, 61)');
+  await expect(completedAction.locator('[aria-hidden="true"] > span')).toHaveCSS(
+    'mask-image',
+    /data:image\/svg\+xml|icon-check\.svg/
+  );
+  await completedAction.click();
   await expect(
     page.getByRole('button', {name: 'Mark as completed: Review the updated assignment'})
   ).toBeVisible();

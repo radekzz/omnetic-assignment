@@ -1,8 +1,9 @@
-import {Button, Stack, Text} from '@chakra-ui/react';
+import {Box, Button, Stack, Text} from '@chakra-ui/react';
 import {useState} from 'react';
 import type {Todo} from './TaskForm';
 import {setTaskCompletion} from './taskMutations';
 import {colors} from './theme/tokens';
+import checkIcon from './assets/icons/icon-check.svg?url';
 
 export function TaskCompletionButton({todo, onSave}: {todo: Todo; onSave: (todo: Todo) => void}) {
   const [busy, setBusy] = useState(false);
@@ -26,12 +27,31 @@ export function TaskCompletionButton({todo, onSave}: {todo: Todo; onSave: (todo:
     <Stack align="start">
       <Button
         size="sm"
-        variant="ghost"
+        bg={todo.completed ? colors.fill.success : colors.fill.successSoft}
+        color={todo.completed ? colors.text.white : colors.fill.successHover}
+        _hover={{bg: todo.completed ? colors.fill.successHover : colors.fill.successSoftHover}}
         borderRadius="full"
         loading={busy}
         onClick={changeCompletion}
         aria-label={`${label}: ${todo.title}`}
       >
+        <Box
+          as="span"
+          aria-hidden="true"
+          display="inline-grid"
+          placeItems="center"
+          boxSize="18px"
+          border="1px solid currentColor"
+          borderRadius="full"
+          flexShrink={0}
+        >
+          <Box
+            as="span"
+            boxSize="14px"
+            bg="currentColor"
+            style={{mask: `url("${checkIcon}") center / contain no-repeat`}}
+          />
+        </Box>
         {label}
       </Button>
       {error && (

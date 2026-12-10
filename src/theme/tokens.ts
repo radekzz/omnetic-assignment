@@ -12,6 +12,12 @@ export const colors = {
   fill: {
     brand: '#0F62FE',
     brandHover: '#0043CE',
+    successSoft: '#DCFCE7',
+    successSoftHover: '#BBF7D0',
+    success: '#15803D',
+    successHover: '#166534',
+    danger: '#B91C1C',
+    dangerHover: '#991B1B',
     darkBlue: '#001141',
     gray: '#F1F2F6',
     grayHover: '#E6E8EF',
