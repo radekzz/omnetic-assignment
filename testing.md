@@ -14,7 +14,7 @@
 - **Jest** renders the real route table with a fresh store from `makeStore()`. A fake HTTP backend (`src/test/fakeBackend.ts`) replaces only `fetch`, and it can hold or fail individual requests to test loading, rollback and race conditions.
 - **ESLint** also guards `AUTH-8`: `localStorage`, `sessionStorage` and `document.cookie` are errors in non-test code under `src/`, and `src/auth/webStorage.test.tsx` asserts the browser stays empty after a real sign-in, mutation and logout. `src/auth/webStorageLint.test.ts` lints probe snippets with the repository's ESLint config, so deleting or narrowing one of those rules fails `npm test`.
 - **PHPUnit** functional tests use Symfony's KernelBrowser with a random client IP per test, so rate-limit buckets stay isolated. The bootstrap refuses any database whose name does not end in `_test`.
-- **Playwright** projects: `contract` (no browser), `desktop`, `mobile`, and `visual-*` (only with `PLAYWRIGHT_VISUAL=1`, set by `scripts/test-visual.sh`). Every test registers unique accounts.
+- **Playwright** projects: `contract` (no browser), `desktop`, `mobile`, and `visual-*` (only with `PLAYWRIGHT_VISUAL=1`, set by `scripts/test-visual.mjs`). Every test registers unique accounts.
 - **Visual baselines** for Linux (desktop and mobile, 9 screens each) are committed in `e2e/visual/__screenshots__/`. CI fails if they are missing. Run `npm run test:visual` locally; it uses the same Playwright Docker image as CI.
 
 Details of what each layer proves are in [architecture.md](architecture.md#testing).

@@ -22,8 +22,8 @@
     "api:docs": "redocly build-docs openapi.yaml -o docs/api/index.html",
     "api:contract:test": "playwright test --project=contract",
     "test:e2e": "playwright test --project=desktop --project=mobile",
-    "test:visual": "sh scripts/test-visual.sh",
-    "test:visual:update": "sh scripts/test-visual.sh --update-snapshots",
+    "test:visual": "node scripts/test-visual.mjs",
+    "test:visual:update": "node scripts/test-visual.mjs --update-snapshots",
     "agent:loop": "node scripts/agent-loop.mjs"
   },
   "dependencies": {

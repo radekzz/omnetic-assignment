@@ -69,11 +69,19 @@ function runAgent(profile, prompt, allowedTools, logFile) {
   cli.push('--permission-mode', profile === 'zentask-implementer' ? 'acceptEdits' : 'default');
   cli.push('--allowedTools', allowedTools.join(','));
   if (args.model) cli.push('--model', args.model);
-  const result = spawnSync('claude', cli, {
-    input: prompt,
-    encoding: 'utf8',
-    maxBuffer: 64 * 1024 * 1024,
-  });
+  // On Windows an npm-installed CLI is claude.cmd, which only a shell can start; quote each
+  // argument for cmd.exe there. Elsewhere the CLI runs directly.
+  const windows = process.platform === 'win32';
+  const result = spawnSync(
+    windows ? ['claude', ...cli.map((arg) => `"${arg}"`)].join(' ') : 'claude',
+    windows ? [] : cli,
+    {
+      shell: windows,
+      input: prompt,
+      encoding: 'utf8',
+      maxBuffer: 64 * 1024 * 1024,
+    }
+  );
   writeFileSync(`${logFile}.json`, result.stdout || result.stderr || '');
   try {
     const output = JSON.parse(result.stdout);
@@ -151,7 +159,15 @@ for (let iteration = 1; iteration <= maxIterations; iteration += 1) {
   const newFiles = sh('git ls-files -z --others --exclude-standard')
     .output.split('\0')
     .filter(Boolean)
-    .map((file) => sh(`git diff --no-index -- /dev/null '${file.replace(/'/g, "'\\''")}'`).output);
+    // No shell: the file name goes to git as one argument on every OS (Git for Windows also
+    // understands /dev/null here).
+    .map(
+      (file) =>
+        spawnSync('git', ['diff', '--no-index', '--', '/dev/null', file], {
+          encoding: 'utf8',
+          maxBuffer: 64 * 1024 * 1024,
+        }).stdout
+    );
   const fullDiff = [sh('git diff HEAD').output, ...newFiles].join('\n');
   const diffLimit = 200_000;
   const diff =
