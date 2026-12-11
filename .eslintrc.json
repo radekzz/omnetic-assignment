@@ -17,6 +17,65 @@
   },
   "overrides": [
     {
+      "files": ["src/**/*.{js,jsx,ts,tsx}"],
+      "excludedFiles": ["src/**/*.test.{js,jsx,ts,tsx}", "src/test/**"],
+      "rules": {
+        "no-restricted-globals": [
+          "error",
+          {
+            "name": "localStorage",
+            "message": "AUTH-8: keep authentication state in the server-side session; never store anything in localStorage."
+          },
+          {
+            "name": "sessionStorage",
+            "message": "AUTH-8: keep authentication state in the server-side session; never store anything in sessionStorage."
+          }
+        ],
+        "no-restricted-properties": [
+          "error",
+          {
+            "property": "localStorage",
+            "message": "AUTH-8: keep authentication state in the server-side session; never store anything in localStorage."
+          },
+          {
+            "property": "sessionStorage",
+            "message": "AUTH-8: keep authentication state in the server-side session; never store anything in sessionStorage."
+          },
+          {
+            "property": "cookie",
+            "message": "AUTH-8: the session cookie is HttpOnly and server-controlled; never read or write document.cookie from the client."
+          }
+        ],
+        "no-restricted-syntax": [
+          "error",
+          {
+            "selector": "ObjectPattern > Property[key.name='localStorage']",
+            "message": "AUTH-8: keep authentication state in the server-side session; never store anything in localStorage."
+          },
+          {
+            "selector": "ObjectPattern > Property[key.name='sessionStorage']",
+            "message": "AUTH-8: keep authentication state in the server-side session; never store anything in sessionStorage."
+          },
+          {
+            "selector": "ObjectPattern > Property[key.name='cookie']",
+            "message": "AUTH-8: the session cookie is HttpOnly and server-controlled; never read or write document.cookie from the client."
+          },
+          {
+            "selector": "ObjectPattern > Property[key.value='cookie']",
+            "message": "AUTH-8: the session cookie is HttpOnly and server-controlled; never read or write document.cookie from the client."
+          },
+          {
+            "selector": "Literal[value='localStorage']",
+            "message": "AUTH-8: the name alone defeats the localStorage rule through a computed access; drop it or disable this rule on the line with a reason."
+          },
+          {
+            "selector": "Literal[value='sessionStorage']",
+            "message": "AUTH-8: the name alone defeats the sessionStorage rule through a computed access; drop it or disable this rule on the line with a reason."
+          }
+        ]
+      }
+    },
+    {
       "files": "*.{js,jsx}",
       "rules": {
         "@typescript-eslint/no-unused-vars": "off",

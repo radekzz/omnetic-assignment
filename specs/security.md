@@ -66,7 +66,7 @@ The API uses cookie sessions, so it must defend against CSRF, session fixation, 
 - `SEC-6`: LoginRateLimitTest `testForwardedForIsIgnoredWithoutTrustedProxies`
 - `SEC-7`: AuthTest `testRegistrationSignsInAndRestoresTheSession` (hash verified). Timing equalisation: no automated test.
 - `SEC-8`: No automated test. Verified by review of `framework.yaml`.
-- `SEC-9`: [baseApi.test.ts](../src/api/baseApi.test.ts) `'CSRF handling'` group, e.g. `'fetches the token once and attaches it to every mutation'`, `'does not send the token with GET requests'`, `'retries a csrf_invalid failure exactly once'`, `'discards the token after logout and login'`
+- `SEC-9`: [baseApi.test.ts](../src/api/baseApi.test.ts) `'CSRF handling'` group, e.g. `'fetches the token once and attaches it to every mutation'`, `'does not send the token with GET requests'`, `'retries a csrf_invalid failure exactly once'`, `'discards the token after logout and login'`; that neither the token nor the user leaves memory is also covered by the `AUTH-8` lint rules in [.eslintrc.json](../.eslintrc.json) and [webStorage.test.tsx](../src/auth/webStorage.test.tsx)
 - `SEC-10`: [ErrorHandlingAndDocsTest](../backend/tests/Functional/ErrorHandlingAndDocsTest.php) `testSwaggerUiIsServedWithAContentSecurityPolicy`; `nosniff` on error responses asserted by `assertError` in [ApiTestCase](../backend/tests/Functional/ApiTestCase.php). No test asserts it on successful JSON responses.
 - `SEC-11`: [TodoCrudTest](../backend/tests/Functional/TodoCrudTest.php) `testNulCharactersAreRejected`, `testInvalidUtf8IsRejected`, `testInvalidCreationIsRejected`; AuthTest `testCsrfAndMeDoNotOpenADatabaseConnection`
 - `SEC-12`: No automated test. Verified by review of `compose.yaml`.
