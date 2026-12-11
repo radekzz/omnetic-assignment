@@ -40,6 +40,8 @@ npm install
 npm start
 ```
 
+Docker must be running first. If it is not, `npm run docker:compose` starts Docker Desktop (macOS, Windows), waits until it is ready, and then runs `docker compose up`.
+
 Open http://localhost:5173 and register an account. The API is ready when Terminal 1 logs `PHP ... Development Server (http://0.0.0.0:8080) started`.
 
 Then check the project the way the assignment asks:
@@ -62,6 +64,7 @@ Stop everything with `docker compose down`. Add `-v` to also delete the database
 | Command                                                                      | What it does                                                                                        |
 | ---------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
 | `npm start`                                                                  | Vite dev server on :5173                                                                            |
+| `npm run docker:start` · `npm run docker:compose`                            | Start Docker Desktop if it is not running (macOS, Windows) · the same, then `docker compose up`     |
 | `npm run build`                                                              | Type check and production build                                                                     |
 | `npm test`                                                                   | Jest + React Testing Library: routing, cache, CSRF, optimistic updates, forms                       |
 | `npm run lint` · `npm run format:check` · `npm run typecheck`                | ESLint, Prettier, TypeScript                                                                        |
