@@ -51,3 +51,6 @@ backend/vendor/
 backend/var/
 test-results/
 playwright-report/
+
+# Generated API documentation (npm run api:docs)
+docs/api/

@@ -1,5 +1,6 @@
 import {Box, Button, Field, Heading, Image, Input, Stack, Text} from '@chakra-ui/react';
 import {useState, type FormEvent} from 'react';
+import {useLocation, useNavigate} from 'react-router';
 import {colors} from '../theme/tokens';
 import logo from '../assets/wordmark.svg?url';
 import {
@@ -8,37 +9,50 @@ import {
   prototypeHeading,
   prototypePrimaryButton,
 } from '../theme/prototypeStyles';
-import {postAuth, type AuthError, type AuthMode, type User} from './api';
+import {getErrorMessage, getFieldErrors} from '../api/errors';
+import {useLoginMutation, useRegisterMutation} from '../api/zentaskApi';
 
-export function AuthForm({
-  mode,
-  onSignedIn,
-  onSwitch,
-}: {
-  mode: AuthMode;
-  onSignedIn: (user: User) => void;
-  onSwitch: (mode: AuthMode) => void;
-}) {
+export type AuthMode = 'login' | 'register';
+type AuthError = {message: string; errors: Record<string, string>};
+
+/**
+ * Sign-in and registration form. On success the API layer stores the new session and the
+ * PublicOnly route guard redirects to the page the user originally asked for.
+ */
+export function AuthForm({mode}: {mode: AuthMode}) {
   const [busy, setBusy] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<AuthError>();
+  const [login] = useLoginMutation();
+  const [register] = useRegisterMutation();
+  const navigate = useNavigate();
+  const location = useLocation();
   const registering = mode === 'register';
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy) return;
-    const form = Object.fromEntries(new FormData(event.currentTarget));
+    const form = new FormData(event.currentTarget);
+    const credentials = {
+      username: String(form.get('username') ?? ''),
+      password: String(form.get('password') ?? ''),
+    };
     setBusy(true);
     setError(undefined);
     try {
-      const response = await postAuth(mode, form);
-      if (!response.ok) {
-        setError(await response.json());
-        return;
-      }
-      onSignedIn(await response.json());
-    } catch {
-      setError({message: 'Could not reach the server. Please try again.'});
+      await (
+        registering ? register({registerRequest: credentials}) : login({loginRequest: credentials})
+      ).unwrap();
+    } catch (failure) {
+      setError({
+        message: getErrorMessage(
+          failure,
+          registering
+            ? 'Could not register. Please try again.'
+            : 'Could not sign in. Please try again.'
+        ),
+        errors: getFieldErrors(failure),
+      });
     } finally {
       setBusy(false);
     }
@@ -111,7 +125,7 @@ export function AuthForm({
             </Button>
           </Stack>
         </form>
-        <Text textAlign="center" fontSize="sm" mt="16px">
+        <Text textAlign="center" fontSize="sm" mt="16px" color={colors.text.secondary}>
           {registering ? 'Already have an account?' : 'Don’t have an account?'}{' '}
           <Button
             h="auto"
@@ -122,7 +136,14 @@ export function AuthForm({
             variant="plain"
             color={colors.fill.brand}
             disabled={busy}
-            onClick={() => onSwitch(registering ? 'login' : 'register')}
+            onClick={() =>
+              navigate(registering ? '/login' : '/register', {
+                // Swap the form synchronously so input typed right after the click
+                // lands in the new form, as with the previous in-place mode switch.
+                flushSync: true,
+                state: location.state,
+              })
+            }
           >
             {registering ? 'Log in' : 'Register'}
           </Button>

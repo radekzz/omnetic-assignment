@@ -46,8 +46,8 @@ test('creates and persists tasks with isolated, sequential keys', async ({page, 
   await expect(page.getByText('Review the assignment')).toBeVisible();
   await page.getByRole('link', {name: 'Review the assignment'}).click();
   const detailPath = new URL(page.url()).pathname;
-  const taskApi = detailPath.replace('/tasks/', '/api/todos/');
-  expect(detailPath).toMatch(/^\/tasks\//);
+  const taskApi = detailPath.replace('/todos/', '/api/todos/');
+  expect(detailPath).toMatch(/^\/todos\/[0-9a-f-]{36}$/);
   await expect(page.getByRole('heading', {name: 'Review the assignment'})).toBeVisible();
   await expect(page.getByText('Check the first task.')).toBeVisible();
   const detailActions = page.getByRole('group', {name: 'Task actions'});
@@ -77,7 +77,7 @@ test('creates and persists tasks with isolated, sequential keys', async ({page, 
   await expect(quickActions('Review the assignment')).toBeFocused();
   await quickActions('Review the assignment').click();
   await page.getByRole('menuitem', {name: 'Edit'}).click();
-  await expect(page).toHaveURL(`${detailPath}?edit=1`);
+  await expect(page).toHaveURL(`${detailPath}/edit`);
   await expect(page.getByRole('heading', {name: 'Review the assignment', level: 1})).toBeVisible();
   await expect(page.getByText('ZEN00001')).toBeVisible();
   await page.getByLabel('Task name').fill('Discard this');
@@ -91,7 +91,7 @@ test('creates and persists tasks with isolated, sequential keys', async ({page, 
   await expect(page.getByRole('heading', {name: 'Review the updated assignment'})).toBeVisible();
   expect(
     (
-      await page.request.patch(detailPath.replace('/tasks/', '/api/todos/'), {
+      await page.request.patch(taskApi, {
         data: {title: 'Blocked'},
       })
     ).status()
@@ -105,6 +105,8 @@ test('creates and persists tasks with isolated, sequential keys', async ({page, 
   await page.getByRole('menuitem', {name: 'Complete', exact: true}).click();
   const completed = page.getByRole('region', {name: 'Completed', exact: true});
   await expect(completed.getByRole('link', {name: 'Review the updated assignment'})).toBeVisible();
+  // The move is optimistic; wait for the server to confirm before reloading the page.
+  await expect(quickActions('Review the updated assignment')).toBeEnabled();
   await page.reload();
   await completed.getByRole('link', {name: 'Review the updated assignment'}).click();
   await page.mouse.move(0, 0);
@@ -148,6 +150,8 @@ test('creates and persists tasks with isolated, sequential keys', async ({page, 
     '14px'
   );
   await expect(checkboxControl).toHaveCSS('background-color', 'rgb(15, 98, 254)');
+  // The toggle is optimistic; the checkbox stays disabled until the server confirms.
+  await expect(checkbox).toBeEnabled();
   await checkbox.press('Space');
   await expect(
     page
@@ -156,7 +160,7 @@ test('creates and persists tasks with isolated, sequential keys', async ({page, 
   ).toBeVisible();
 
   const headers = await csrf(page.request);
-  const invalidCompletion = await page.request.patch(detailPath.replace('/tasks/', '/api/todos/'), {
+  const invalidCompletion = await page.request.patch(taskApi, {
     headers,
     data: {completed: 'false'},
   });
@@ -183,7 +187,7 @@ test('creates and persists tasks with isolated, sequential keys', async ({page, 
     const otherPage = await other.newPage();
     await otherPage.goto(detailPath);
     await expect(otherPage.getByRole('alert')).toHaveText('Task not found.');
-    const foreignEdit = await other.request.patch(detailPath.replace('/tasks/', '/api/todos/'), {
+    const foreignEdit = await other.request.patch(taskApi, {
       headers: await csrf(other.request),
       data: {completed: true},
     });
@@ -222,7 +226,7 @@ test('creates and persists tasks with isolated, sequential keys', async ({page, 
   await page.getByRole('link', {name: 'Review the updated assignment'}).click();
   page.once('dialog', (dialog) => dialog.accept());
   await page.getByRole('button', {name: 'Delete: Review the updated assignment'}).click();
-  await expect(page).toHaveURL('/');
+  await expect(page).toHaveURL('/todos');
   await expect(page.getByRole('link', {name: 'Review the updated assignment'})).toHaveCount(0);
   expect((await page.request.get(taskApi)).status()).toBe(404);
 });

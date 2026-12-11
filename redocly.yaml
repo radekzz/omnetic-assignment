@@ -1,0 +1,11 @@
+# Redocly CLI config for `npm run api:lint` and `npm run api:docs`.
+# The only suppressed finding lives in .redocly.lint-ignore.yaml: `operation-4xx-response` for
+# GET /api/auth/csrf (getCsrfToken). That operation always succeeds (it creates an anonymous
+# session when none exists), so there is no 4xx response to document. The rule stays an error
+# for every other operation.
+extends:
+  - recommended
+
+apis:
+  zentask@v1:
+    root: ./openapi.yaml

@@ -1,4 +1,4 @@
-import {colors, fontSizes, fontWeights, radii} from './tokens';
+import {colors, fontFamily, fontSizes, fontWeights, radii} from './tokens';
 
 export const prototypeCard = {
   bg: colors.fill.white,
@@ -8,6 +8,8 @@ export const prototypeCard = {
 };
 
 export const prototypeHeading = {
+  // Chakra's Heading defaults to its own heading font; the prototype uses the body stack.
+  fontFamily,
   fontSize: fontSizes.heading[3],
   fontWeight: fontWeights.heading[1],
   lineHeight: '1.5',

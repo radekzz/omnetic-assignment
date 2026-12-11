@@ -1,40 +1,26 @@
 import {Box, Button, Checkbox, Link, Menu, Portal, Stack, Text} from '@chakra-ui/react';
-import {useState} from 'react';
-import type {Todo} from '../types';
-import {removeTask, setTaskCompletion} from '../api';
-import {colors} from '../../theme/tokens';
+import {Link as RouterLink} from 'react-router';
+import type {Todo} from '../../api/zentaskApi';
+import {useReturnState} from '../../routes/navigation';
+import {colors, monoFontFamily} from '../../theme/tokens';
 
 export function TaskRow({
   todo,
-  onSave,
-  onDelete,
+  busy,
+  error,
+  onAction,
 }: {
   todo: Todo;
-  onSave: (todo: Todo) => void;
-  onDelete: () => void;
+  busy: boolean;
+  error?: string;
+  onAction: (action: 'completion' | 'delete') => void;
 }) {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  const href = `/tasks/${todo.id}`;
+  const href = `/todos/${todo.id}`;
+  const returnState = useReturnState();
 
-  async function act(action: 'completion' | 'delete') {
+  function act(action: 'completion' | 'delete') {
     if (busy || (action === 'delete' && !window.confirm(`Delete “${todo.title}”?`))) return;
-    setBusy(true);
-    setError('');
-    try {
-      if (action === 'delete') {
-        await removeTask(todo.id);
-        onDelete();
-      } else {
-        onSave(await setTaskCompletion(todo));
-      }
-    } catch {
-      setError(
-        action === 'delete' ? 'Could not delete the task.' : 'Could not update the task status.'
-      );
-    } finally {
-      setBusy(false);
-    }
+    onAction(action);
   }
 
   return (
@@ -43,7 +29,7 @@ export function TaskRow({
         <Checkbox.Root
           checked={todo.completed}
           disabled={busy}
-          onCheckedChange={() => void act('completion')}
+          onCheckedChange={() => act('completion')}
         >
           <Checkbox.HiddenInput aria-label={`Completed: ${todo.title}`} />
           <Checkbox.Control
@@ -64,12 +50,13 @@ export function TaskRow({
         </Checkbox.Root>
         <Box flex="1" minW="0">
           <Text fontWeight="medium" fontSize="sm">
-            <Link href={href} color={todo.completed ? colors.text.tertiary : colors.text.primary}>
-              {todo.title}
+            <Link asChild color={todo.completed ? colors.text.tertiary : colors.text.primary}>
+              <RouterLink to={href}>{todo.title}</RouterLink>
             </Link>{' '}
             <Text
               as="span"
-              fontFamily="monospace"
+              fontFamily={monoFontFamily}
+              fontWeight="normal"
               fontSize="11px"
               color={colors.text.tertiary}
               ms="4px"
@@ -92,7 +79,9 @@ export function TaskRow({
               color={colors.text.secondary}
               minW="24px"
               h="24px"
-              px="4px"
+              px="8px"
+              py="2px"
+              borderRadius="6px"
               aria-label={`Quick actions: ${todo.title}`}
               disabled={busy}
             >
@@ -107,17 +96,15 @@ export function TaskRow({
                 p="4px"
                 boxShadow="0 4px 16px rgb(0 17 65 / 18%)"
               >
-                <Menu.Item value="completion" onSelect={() => void act('completion')}>
+                <Menu.Item value="completion" onSelect={() => act('completion')}>
                   {todo.completed ? 'Mark as incomplete' : 'Complete'}
                 </Menu.Item>
                 <Menu.Item value="edit" asChild>
-                  <a href={`${href}?edit=1`}>Edit</a>
+                  <RouterLink to={`${href}/edit`} state={returnState}>
+                    Edit
+                  </RouterLink>
                 </Menu.Item>
-                <Menu.Item
-                  value="delete"
-                  color={colors.text.danger}
-                  onSelect={() => void act('delete')}
-                >
+                <Menu.Item value="delete" color={colors.text.danger} onSelect={() => act('delete')}>
                   Delete
                 </Menu.Item>
               </Menu.Content>
@@ -127,7 +114,7 @@ export function TaskRow({
       </Stack>
       {error && (
         <Text role="alert" color={colors.text.danger}>
-          {error} Please try again.
+          {error}
         </Text>
       )}
     </Box>

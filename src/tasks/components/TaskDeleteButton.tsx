@@ -1,11 +1,11 @@
 import {Button, Stack, Text} from '@chakra-ui/react';
 import {useState} from 'react';
-import type {Todo} from '../types';
-import {removeTask} from '../api';
+import {useDeleteTodoMutation, type Todo} from '../../api/zentaskApi';
 import {colors} from '../../theme/tokens';
 import {prototypeButton} from '../../theme/prototypeStyles';
 
 export function TaskDeleteButton({todo, onDelete}: {todo: Todo; onDelete: () => void}) {
+  const [deleteTodo] = useDeleteTodoMutation();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
 
@@ -14,7 +14,7 @@ export function TaskDeleteButton({todo, onDelete}: {todo: Todo; onDelete: () => 
     setBusy(true);
     setError(false);
     try {
-      await removeTask(todo.id);
+      await deleteTodo({id: todo.id}).unwrap();
       onDelete();
     } catch {
       setError(true);

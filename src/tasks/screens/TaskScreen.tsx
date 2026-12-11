@@ -1,14 +1,17 @@
 import {Box, Button, Image, Stack, Text} from '@chakra-ui/react';
 import {useState} from 'react';
+import {Outlet, useNavigate} from 'react-router';
 import logo from '../../assets/wordmark.svg?url';
-import {postAuth, type User} from '../../auth/api';
+import {useLogoutMutation} from '../../api/zentaskApi';
+import {useSignedInUser} from '../../routes/guards';
 import {prototypeCard} from '../../theme/prototypeStyles';
-import {colors} from '../../theme/tokens';
-import {Tasks} from './Tasks';
-import {TaskDetail} from './TaskDetail';
+import {colors, fontWeights} from '../../theme/tokens';
 
-export function TaskScreen({user, onSignedOut}: {user: User; onSignedOut: () => void}) {
-  const taskId = /^\/tasks\/([^/]+)$/.exec(window.location.pathname)?.[1];
+/** Signed-in layout: header with the account and logout, then the current task route. */
+export function TaskScreen() {
+  const user = useSignedInUser();
+  const navigate = useNavigate();
+  const [signOut] = useLogoutMutation();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
 
@@ -17,19 +20,18 @@ export function TaskScreen({user, onSignedOut}: {user: User; onSignedOut: () => 
     setBusy(true);
     setError(false);
     try {
-      const response = await postAuth('logout');
-      if (!response.ok) throw new Error();
-      onSignedOut();
+      // The API layer wipes the cache (and the CSRF token) once the server confirms.
+      await signOut().unwrap();
+      navigate('/login', {replace: true});
     } catch {
       setError(true);
-    } finally {
       setBusy(false);
     }
   }
 
   return (
     <Box maxW="760px" mx="auto" px="16px">
-      <Stack direction="row" justify="space-between" align="center" gap="12px" py="20px">
+      <Stack direction="row" justify="space-between" align="center" gap="12px" py="24px">
         <Image src={logo} alt="Zentask" h="28px" flexShrink={0} />
         <Stack direction="row" align="center" minW="0">
           <Box
@@ -45,7 +47,12 @@ export function TaskScreen({user, onSignedOut}: {user: User; onSignedOut: () => 
           >
             {user.username.slice(0, 2).toUpperCase()}
           </Box>
-          <Text fontSize="sm" overflowWrap="anywhere" minW="0">
+          <Text
+            fontSize="sm"
+            fontWeight={fontWeights.text.alternative}
+            overflowWrap="anywhere"
+            minW="0"
+          >
             {user.username}
           </Text>
           <Button
@@ -67,13 +74,7 @@ export function TaskScreen({user, onSignedOut}: {user: User; onSignedOut: () => 
           Could not log out. Please try again.
         </Text>
       )}
-      {taskId ? (
-        <TaskDetail id={taskId} />
-      ) : (
-        <Box {...prototypeCard}>
-          <Tasks username={user.username} />
-        </Box>
-      )}
+      <Outlet context={user} />
     </Box>
   );
 }

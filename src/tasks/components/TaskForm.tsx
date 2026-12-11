@@ -1,8 +1,8 @@
 import {Button, Field, Heading, Input, Stack, Text, Textarea} from '@chakra-ui/react';
 import {useState, type FormEvent} from 'react';
-import {colors} from '../../theme/tokens';
-import {saveTask} from '../api';
-import type {Todo} from '../types';
+import {colors, monoFontFamily} from '../../theme/tokens';
+import {getErrorMessage} from '../../api/errors';
+import {useCreateTodoMutation, useUpdateTodoMutation, type Todo} from '../../api/zentaskApi';
 import {
   prototypeBack,
   prototypeButton,
@@ -20,26 +20,31 @@ export function TaskForm({
   onSave: (todo: Todo) => void;
   onCancel: () => void;
 }) {
+  const [createTodo] = useCreateTodoMutation();
+  const [updateTodo] = useUpdateTodoMutation();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy) return;
-    const body = Object.fromEntries(new FormData(event.currentTarget));
+    const form = new FormData(event.currentTarget);
+    const body = {
+      title: String(form.get('title') ?? ''),
+      description: String(form.get('description') ?? ''),
+    };
     setBusy(true);
     setError('');
     try {
-      const response = await saveTask(body, todo?.id);
-      if (!response.ok) {
-        const failure = await response.json();
-        setError(failure.message ?? 'Could not save the task.');
-        return;
-      }
-      onSave(await response.json());
-    } catch {
-      setError('Could not save the task. Please try again.');
-    } finally {
+      const saved = await (
+        todo
+          ? updateTodo({id: todo.id, updateTodoRequest: body})
+          : createTodo({createTodoRequest: body})
+      ).unwrap();
+      setBusy(false);
+      onSave(saved);
+    } catch (failure) {
+      setError(getErrorMessage(failure, 'Could not save the task. Please try again.'));
       setBusy(false);
     }
   }
@@ -63,7 +68,7 @@ export function TaskForm({
             {todo ? todo.title : 'New task'}
           </Heading>
           {todo && (
-            <Text fontFamily="monospace" fontSize="11px" color={colors.text.tertiary}>
+            <Text fontFamily={monoFontFamily} fontSize="11px" color={colors.text.tertiary}>
               {todo.key}
             </Text>
           )}

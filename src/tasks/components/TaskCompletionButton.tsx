@@ -1,11 +1,11 @@
 import {Box, Button, Stack, Text} from '@chakra-ui/react';
 import {useState} from 'react';
-import type {Todo} from '../types';
-import {setTaskCompletion} from '../api';
+import {useUpdateTodoMutation, type Todo} from '../../api/zentaskApi';
 import {colors} from '../../theme/tokens';
 import checkIcon from '../../assets/icons/icon-check.svg?url';
 
-export function TaskCompletionButton({todo, onSave}: {todo: Todo; onSave: (todo: Todo) => void}) {
+export function TaskCompletionButton({todo}: {todo: Todo}) {
+  const [updateTodo] = useUpdateTodoMutation();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
   const label = todo.completed ? 'Mark as incomplete' : 'Mark as completed';
@@ -15,7 +15,7 @@ export function TaskCompletionButton({todo, onSave}: {todo: Todo; onSave: (todo:
     setBusy(true);
     setError(false);
     try {
-      onSave(await setTaskCompletion(todo));
+      await updateTodo({id: todo.id, updateTodoRequest: {completed: !todo.completed}}).unwrap();
     } catch {
       setError(true);
     } finally {

@@ -55,3 +55,6 @@ dev--*generated*
 /backend/var/
 /playwright-report/
 /test-results/
+
+# Generated API documentation (npm run api:docs)
+docs/api/

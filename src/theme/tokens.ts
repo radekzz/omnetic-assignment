@@ -28,6 +28,8 @@ export const colors = {
 export const fontFamily =
   '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
 
+export const monoFontFamily = 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+
 export const fontSizes = {
   heading: {1: '28px', 2: '24px', 3: '20px'},
   text: {base: '16px', small: '14px'},

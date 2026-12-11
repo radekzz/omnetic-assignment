@@ -1,11 +1,12 @@
 import {Box, Button, Heading, Link, Stack, Text} from '@chakra-ui/react';
-import {useEffect, useState} from 'react';
+import {Link as RouterLink, useNavigate, useParams} from 'react-router';
 import {TaskForm} from '../components/TaskForm';
 import {TaskCompletionButton} from '../components/TaskCompletionButton';
 import {TaskDeleteButton} from '../components/TaskDeleteButton';
-import {loadTodo} from '../api';
-import type {Todo} from '../types';
-import {colors} from '../../theme/tokens';
+import {getErrorStatus} from '../../api/errors';
+import {useGetTodoQuery} from '../../api/zentaskApi';
+import {useLeaveForm, useReturnState} from '../../routes/navigation';
+import {colors, monoFontFamily} from '../../theme/tokens';
 import {
   prototypeBack,
   prototypeCard,
@@ -13,56 +14,46 @@ import {
   prototypePrimaryButton,
 } from '../../theme/prototypeStyles';
 
-export function TaskDetail({id}: {id: string}) {
-  const [todo, setTodo] = useState<Todo>();
-  const [error, setError] = useState('');
-  const [editing, setEditing] = useState(
-    () => new URLSearchParams(location.search).get('edit') === '1'
-  );
-
-  function closeEditor() {
-    if (location.search) history.replaceState(null, '', location.pathname);
-    setEditing(false);
-  }
-
-  useEffect(() => {
-    const controller = new AbortController();
-    async function load() {
-      try {
-        const response = await loadTodo(id, controller.signal);
-        if (response.status === 404) {
-          setError('Task not found.');
-          return;
-        }
-        if (!response.ok) throw new Error();
-        setTodo(await response.json());
-      } catch {
-        if (!controller.signal.aborted) setError('Could not load the task. Refresh to try again.');
-      }
-    }
-    void load();
-    return () => controller.abort();
-  }, [id]);
+/** Task detail at /todos/:id, or its editor at /todos/:id/edit. */
+export function TaskDetail({editing = false}: {editing?: boolean}) {
+  const id = useParams().id!;
+  const navigate = useNavigate();
+  // currentData hides a previously viewed task while another id is loading.
+  const {currentData: todo, error: loadError} = useGetTodoQuery({id});
+  const error = loadError
+    ? getErrorStatus(loadError) === 404
+      ? 'Task not found.'
+      : 'Could not load the task. Refresh to try again.'
+    : '';
+  const detailPath = `/todos/${id}`;
+  const returnState = useReturnState();
+  const leaveForm = useLeaveForm();
+  const closeEditor = () => leaveForm(detailPath);
 
   return (
     <Box {...prototypeCard}>
       {(!todo || !editing) && (
         <Stack direction="row" align="center" gap="12px" flexWrap="wrap">
           <Link
-            href="/"
+            asChild
             aria-label="Back to tasks"
             display="inline-grid"
             placeItems="center"
             {...prototypeBack}
           >
-            ←
+            <RouterLink to="/todos">←</RouterLink>
           </Link>
           {todo && (
             <>
               <Heading as="h1" {...prototypeHeading}>
                 {todo.title}
               </Heading>
-              <Text fontFamily="monospace" fontSize="11px" color={colors.text.tertiary} ms="8px">
+              <Text
+                fontFamily={monoFontFamily}
+                fontSize="11px"
+                color={colors.text.tertiary}
+                ms="8px"
+              >
                 {todo.key}
               </Text>
             </>
@@ -75,14 +66,7 @@ export function TaskDetail({id}: {id: string}) {
         </Text>
       ) : todo && editing ? (
         <Box>
-          <TaskForm
-            todo={todo}
-            onCancel={closeEditor}
-            onSave={(saved) => {
-              setTodo(saved);
-              closeEditor();
-            }}
-          />
+          <TaskForm todo={todo} onCancel={closeEditor} onSave={closeEditor} />
         </Box>
       ) : todo ? (
         <Stack gap="24px" mt="24px">
@@ -102,11 +86,14 @@ export function TaskDetail({id}: {id: string}) {
             role="group"
             aria-label="Task actions"
           >
-            <Button {...prototypePrimaryButton} onClick={() => setEditing(true)}>
+            <Button
+              {...prototypePrimaryButton}
+              onClick={() => navigate(`${detailPath}/edit`, {state: returnState})}
+            >
               Edit →
             </Button>
-            <TaskCompletionButton todo={todo} onSave={setTodo} />
-            <TaskDeleteButton todo={todo} onDelete={() => window.location.assign('/')} />
+            <TaskCompletionButton todo={todo} />
+            <TaskDeleteButton todo={todo} onDelete={() => navigate('/todos', {replace: true})} />
           </Stack>
         </Stack>
       ) : (
