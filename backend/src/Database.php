@@ -6,14 +6,19 @@ namespace App;
 
 use PDO;
 
+/**
+ * PDO factory. The container calls it once per request (see config/services.yaml);
+ * migrate.php calls it without arguments and reads the environment directly.
+ */
 final class Database
 {
-    public static function connect(): PDO
+    public static function connect(?string $dsn = null, ?string $user = null, ?string $password = null): PDO
     {
         return new PDO(
-            (string) getenv('DATABASE_DSN'),
-            (string) getenv('DATABASE_USER'),
-            (string) getenv('DATABASE_PASSWORD'),
+            $dsn ?? (string) getenv('DATABASE_DSN'),
+            $user ?? (string) getenv('DATABASE_USER'),
+            $password ?? (string) getenv('DATABASE_PASSWORD'),
+            [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION],
         );
     }
 }

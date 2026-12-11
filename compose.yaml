@@ -13,18 +13,59 @@ services:
       timeout: 3s
       retries: 20
   api:
-    build: ./backend
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
     environment:
       DATABASE_DSN: 'pgsql:host=db;dbname=zentask'
       DATABASE_USER: zentask
       DATABASE_PASSWORD: local-dev
       TODO_KEY_PREFIX: '${TODO_KEY_PREFIX:-ZEN}'
       TODO_KEY_DIGITS: '${TODO_KEY_DIGITS:-5}'
+      LOGIN_RATE_LIMIT: '${LOGIN_RATE_LIMIT:-5}'
+      # Locally all browser traffic reaches the API through the Vite proxy from one IP, so the
+      # per-IP sign-in/registration limit is high for dev and e2e. The app default is 100.
+      AUTH_IP_RATE_LIMIT: '${AUTH_IP_RATE_LIMIT:-1000}'
+      # Reverse proxy addresses whose X-Forwarded-For is trusted. Empty: use the socket address.
+      TRUSTED_PROXIES: '${TRUSTED_PROXIES:-}'
       PHP_CLI_SERVER_WORKERS: '4'
+    # Healthy once migrations ran and the server answers, so `docker compose up --wait` and
+    # CI do not race the startup.
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'php',
+          '-r',
+          "exit(@file_get_contents('http://127.0.0.1:8080/api/auth/csrf') === false ? 1 : 0);",
+        ]
+      interval: 2s
+      timeout: 3s
+      retries: 30
     depends_on:
       db:
         condition: service_healthy
     ports:
       - '127.0.0.1:8080:8080'
+  # Backend test runner: docker compose --profile test run --rm --build api-test
+  api-test:
+    profiles: [test]
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+      target: test
+    environment:
+      APP_ENV: test
+      DATABASE_DSN: 'pgsql:host=db;dbname=zentask_test'
+      # Used by the PHPUnit bootstrap to create zentask_test when it is missing.
+      DATABASE_ADMIN_DSN: 'pgsql:host=db;dbname=zentask'
+      DATABASE_USER: zentask
+      DATABASE_PASSWORD: local-dev
+      TODO_KEY_PREFIX: 'ZEN'
+      TODO_KEY_DIGITS: '5'
+      # LOGIN_RATE_LIMIT and AUTH_IP_RATE_LIMIT are pinned to low values in backend/phpunit.dist.xml.
+    depends_on:
+      db:
+        condition: service_healthy
 volumes:
   db-data:

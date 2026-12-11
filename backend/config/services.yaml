@@ -1,5 +1,55 @@
+parameters:
+  env(TODO_KEY_PREFIX): ''
+  env(TODO_KEY_DIGITS): ''
+  env(LOGIN_RATE_LIMIT): '5'
+  env(AUTH_IP_RATE_LIMIT): '100'
+  # bcrypt cost; must stay at 13 outside tests to match the dummy hash used for timing equalisation.
+  password_hash_cost: 13
+  # The repository-root openapi.yaml when running from backend/; the image sets OPENAPI_PATH.
+  env(OPENAPI_PATH): '%kernel.project_dir%/../openapi.yaml'
+
 services:
-  App\AuthController:
-    public: true
-  App\TodoController:
-    public: true
+  _defaults:
+    autowire: true
+    autoconfigure: true
+
+  App\:
+    resource: ../src/
+    exclude:
+      - ../src/Kernel.php
+      - ../src/Database.php
+      - ../src/Dto/
+      - ../src/Model/
+      - ../src/Http/ApiException.php
+      - ../src/Http/JsonBody.php
+      - ../src/Security/AuthenticatedUser.php
+      - ../src/Service/TodoKeyFormat.php
+
+  App\Controller\:
+    resource: ../src/Controller/
+    tags: [controller.service_arguments]
+
+  # One connection per request (the PHP server runs one request per process).
+  PDO:
+    class: PDO
+    factory: ['App\Database', 'connect']
+    arguments: ['%env(DATABASE_DSN)%', '%env(DATABASE_USER)%', '%env(DATABASE_PASSWORD)%']
+
+  App\Service\TodoKeyFormat:
+    factory: ['App\Service\TodoKeyFormat', 'fromConfig']
+    arguments: ['%env(TODO_KEY_PREFIX)%', '%env(TODO_KEY_DIGITS)%']
+
+  Symfony\Component\PasswordHasher\Hasher\NativePasswordHasher:
+    arguments:
+      $cost: '%password_hash_cost%'
+
+  App\Controller\DocsController:
+    arguments:
+      $openApiPath: '%env(OPENAPI_PATH)%'
+      $swaggerUiDir: '%kernel.project_dir%/vendor/swagger-api/swagger-ui/dist'
+      $docsDir: '%kernel.project_dir%/resources/docs'
+
+when@test:
+  parameters:
+    # Keeps the functional suite fast; production keeps cost 13.
+    password_hash_cost: 4

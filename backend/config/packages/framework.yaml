@@ -5,3 +5,21 @@ framework:
     cookie_httponly: true
     cookie_samesite: lax
     cookie_secure: auto
+  # Behind a reverse proxy set TRUSTED_PROXIES (e.g. "10.0.0.0/8" or "private_ranges") so the client IP
+  # used by the rate limiters comes from X-Forwarded-For. Unset, forwarded headers are ignored.
+  trusted_proxies: '%env(default::TRUSTED_PROXIES)%'
+  trusted_headers: ['x-forwarded-for', 'x-forwarded-proto']
+  # Serialises concurrent updates of one rate-limiter state. The "flock" store keeps its lock
+  # files in sys_get_temp_dir().
+  lock: 'flock'
+  rate_limiter:
+    # Sign-in attempts per normalised username and client IP.
+    login:
+      policy: sliding_window
+      limit: '%env(int:LOGIN_RATE_LIMIT)%'
+      interval: '15 minutes'
+    # Sign-in and registration attempts per client IP, across all usernames.
+    auth_ip:
+      policy: sliding_window
+      limit: '%env(int:AUTH_IP_RATE_LIMIT)%'
+      interval: '15 minutes'

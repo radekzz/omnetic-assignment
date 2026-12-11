@@ -10,11 +10,11 @@ $database->exec('CREATE TABLE IF NOT EXISTS migrations (name text PRIMARY KEY)')
 $applied = $database->prepare('SELECT 1 FROM migrations WHERE name = ?');
 $record = $database->prepare('INSERT INTO migrations (name) VALUES (?)');
 
-foreach (glob(__DIR__.'/migrations/*.sql') as $file) {
+foreach (glob(__DIR__.'/migrations/*.sql') ?: [] as $file) {
     $name = basename($file);
     $applied->execute([$name]);
     if (!$applied->fetchColumn()) {
-        $database->exec(file_get_contents($file));
+        $database->exec((string) file_get_contents($file));
         $record->execute([$name]);
     }
 }

@@ -22,6 +22,6 @@ The application returns `409` when the next number exceeds the configured width.
 
 Same-owner creation serializes on one row for the duration of a short transaction. Separate owners use different rows. If insertion fails, transaction rollback also undoes the counter update. Future deletion must preserve the counter to avoid reusing an issued number.
 
-The current Playwright coverage exercises concurrent HTTP creation against PostgreSQL and checks the resulting distinct sequential keys. It does not instrument the arrival time at the row lock or directly inject an insertion failure.
+PHPUnit covers this against real PostgreSQL in [TodoServiceTest](../../backend/tests/Service/TodoServiceTest.php). The concurrency test holds the owner row lock on a separate connection, starts several processes that call `TodoService::create`, and waits until `pg_stat_activity` shows every one of them blocked on that lock. Only then does it release the lock and assert gap-free sequential keys and the final counter. Removing `FOR UPDATE` makes this test fail. Other tests force an insert failure with a conflicting row and assert that the counter rolled back, exhaust the key range and assert `409` with no changes, and delete the newest task and assert that its key is not reused.
 
-See the [task controller](../../backend/src/TodoController.php), [task schema](../../backend/migrations/002_todos.sql), and [architecture overview](../../architecture.md).
+See the [task service](../../backend/src/Service/TodoService.php), [user repository](../../backend/src/Repository/UserRepository.php), [task schema](../../backend/migrations/002_todos.sql), and [architecture overview](../../architecture.md).

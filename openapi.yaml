@@ -1,229 +1,579 @@
 openapi: 3.1.0
 info:
   title: Zentask API
-  version: 0.1.0
+  version: 1.0.0
+  summary: Session-authenticated JSON API for personal Zentask tasks.
+  description: |
+    Zentask stores personal tasks for registered users. Every task belongs to exactly one
+    account and is only visible to that account.
+
+    ## Authentication
+
+    The API uses a server-side session identified by the `zentask_session` cookie
+    (`HttpOnly`, `SameSite=Lax`, `Secure` on HTTPS). Browsers send the cookie automatically
+    for same-origin requests. No credential is ever returned in a response body.
+
+    ## CSRF protection
+
+    Every state-changing request (`POST`, `PATCH`, `PUT`, `DELETE`) must send the session's
+    CSRF token in the `X-CSRF-Token` header. Obtain it with `GET /api/auth/csrf`, which also
+    starts an anonymous session when none exists. Signing in, registering, and signing out
+    rotate the session and discard the token, so fetch a new one afterwards. A missing or
+    stale token returns `403` with the `csrf_invalid` error code.
+
+    The CSRF check runs before authentication, so an anonymous mutation without a valid
+    token returns `403`, not `401`.
+
+    ## Errors
+
+    Error responses share the `Error` schema. Clients should branch on `code`, not on the
+    human-readable `message`. Validation failures (`422`) list per-field messages in `errors`.
+  license:
+    name: MIT
+    identifier: MIT
+servers:
+  - url: /
+    description: Same origin as the documentation (Vite dev proxy on :5173 or the API on :8080).
+tags:
+  - name: Auth
+    description: Accounts, sessions, and CSRF tokens.
+  - name: Todos
+    description: Personal tasks of the signed-in user.
 paths:
   /api/auth/csrf:
     get:
+      operationId: getCsrfToken
+      tags: [Auth]
+      summary: Get the CSRF token of the current session
+      description: Returns the session's CSRF token, creating an anonymous session and a token if needed.
+      security: []
       responses:
+        '500':
+          $ref: '#/components/responses/InternalError'
         '200':
-          description: CSRF token bound to the session cookie
+          description: CSRF token bound to the session cookie.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
           content:
             application/json:
               schema:
-                type: object
-                required: [token]
-                properties:
-                  token: {type: string}
+                $ref: '#/components/schemas/CsrfToken'
+              example:
+                token: 3f9d0c2e5b8a4f71a6c3d2e1f0b9a8c7d6e5f4a3b2c1d0e9f8a7b6c5d4e3f2a1
   /api/auth/me:
     get:
+      operationId: getCurrentUser
+      tags: [Auth]
+      summary: Get the signed-in user
       security:
-        - session: []
+        - sessionCookie: []
       responses:
+        '500':
+          $ref: '#/components/responses/InternalError'
         '200':
-          description: Signed-in user
+          description: The signed-in user.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/User'
         '401':
-          description: No authenticated session
+          $ref: '#/components/responses/Unauthenticated'
   /api/auth/register:
     post:
-      parameters:
-        - in: header
-          name: X-CSRF-Token
-          required: true
-          schema: {type: string}
+      operationId: register
+      tags: [Auth]
+      summary: Create an account and sign in
+      description: Creates the account, rotates the session identifier, and signs the new user in.
+      security:
+        - sessionCookie: []
+          csrfToken: []
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              type: object
-              required: [username, password]
-              properties:
-                username: {type: string, maxLength: 40}
-                password: {type: string, format: password}
+              $ref: '#/components/schemas/RegisterRequest'
+            example:
+              username: ada.lovelace
+              password: correct-horse-battery
       responses:
+        '500':
+          $ref: '#/components/responses/InternalError'
         '201':
-          description: Account created and session cookie set
+          description: Account created. The response sets a new session cookie.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/User'
         '403':
-          description: Missing or invalid CSRF token
+          $ref: '#/components/responses/CsrfInvalid'
         '409':
-          description: Username already taken
+          description: The username is already taken.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              example:
+                code: username_taken
+                message: This username is already taken.
+                errors:
+                  username: This username is already taken.
         '422':
-          description: Invalid username or password
+          $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/TooManyAttempts'
   /api/auth/login:
     post:
-      parameters:
-        - $ref: '#/components/parameters/CsrfToken'
+      operationId: login
+      tags: [Auth]
+      summary: Sign in
+      description: |
+        Verifies the credentials, rotates the session identifier, and signs the user in.
+        Failed and successful attempts count against a limit per username and client IP.
+        A successful sign-in resets that limit.
+      security:
+        - sessionCookie: []
+          csrfToken: []
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              type: object
-              required: [username, password]
-              properties:
-                username: {type: string}
-                password: {type: string, format: password}
+              $ref: '#/components/schemas/LoginRequest'
+            example:
+              username: ada.lovelace
+              password: correct-horse-battery
       responses:
+        '500':
+          $ref: '#/components/responses/InternalError'
         '200':
-          description: Signed in and session cookie set
+          description: Signed in. The response sets a new session cookie.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/User'
         '401':
-          description: Invalid credentials
+          description: Unknown username or wrong password.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: invalid_credentials
+                message: Invalid username or password.
         '403':
-          description: Missing or invalid CSRF token
+          $ref: '#/components/responses/CsrfInvalid'
+        '429':
+          $ref: '#/components/responses/TooManyAttempts'
   /api/auth/logout:
     post:
-      parameters:
-        - $ref: '#/components/parameters/CsrfToken'
+      operationId: logout
+      tags: [Auth]
+      summary: Sign out
+      description: Invalidates the session. Succeeds even when nobody is signed in.
+      security:
+        - sessionCookie: []
+          csrfToken: []
       responses:
+        '500':
+          $ref: '#/components/responses/InternalError'
         '204':
-          description: Session invalidated
+          description: Session invalidated.
         '403':
-          description: Missing or invalid CSRF token
+          $ref: '#/components/responses/CsrfInvalid'
   /api/todos:
     get:
-      security: [{session: []}]
+      operationId: listTodos
+      tags: [Todos]
+      summary: List the signed-in user's tasks
+      description: Returns all tasks of the signed-in user in creation order.
+      security:
+        - sessionCookie: []
       responses:
+        '500':
+          $ref: '#/components/responses/InternalError'
         '200':
-          description: The signed-in user's tasks
+          description: The signed-in user's tasks.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/Todo'
+                $ref: '#/components/schemas/TodoList'
         '401':
-          description: No authenticated session
+          $ref: '#/components/responses/Unauthenticated'
     post:
-      security: [{session: []}]
-      parameters:
-        - $ref: '#/components/parameters/CsrfToken'
+      operationId: createTodo
+      tags: [Todos]
+      summary: Create a task
+      description: |
+        Creates a task and allocates the owner's next sequential key, for example `ZEN00001`.
+        Keys are never reused, even after deletion. The prefix and the number of digits come
+        from server configuration.
+      security:
+        - sessionCookie: []
+          csrfToken: []
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              type: object
-              required: [title]
-              additionalProperties: false
-              properties:
-                title: {type: string}
-                description: {type: string}
+              $ref: '#/components/schemas/CreateTodoRequest'
+            example:
+              title: Review the assignment
+              description: Check every acceptance criterion.
       responses:
+        '500':
+          $ref: '#/components/responses/InternalError'
         '201':
-          description: Task created
+          description: Task created.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Todo'
         '401':
-          description: No authenticated session
+          $ref: '#/components/responses/Unauthenticated'
         '403':
-          description: Missing or invalid CSRF token
+          $ref: '#/components/responses/CsrfInvalid'
         '409':
-          description: Task key range exhausted
+          description: The owner's key range for the configured number of digits is exhausted.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: key_range_exhausted
+                message: Task key range exhausted.
         '422':
-          description: Invalid task name or description
+          $ref: '#/components/responses/ValidationFailed'
   /api/todos/{id}:
     parameters:
-      - in: path
-        name: id
-        required: true
-        schema: {type: string, format: uuid}
+      - $ref: '#/components/parameters/TodoId'
     get:
-      security: [{session: []}]
+      operationId: getTodo
+      tags: [Todos]
+      summary: Get a task
+      security:
+        - sessionCookie: []
       responses:
+        '500':
+          $ref: '#/components/responses/InternalError'
         '200':
-          description: The requested task owned by the signed-in user
+          description: The task, owned by the signed-in user.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Todo'
         '401':
-          description: No authenticated session
+          $ref: '#/components/responses/Unauthenticated'
         '404':
-          description: Task not found
+          $ref: '#/components/responses/NotFound'
     patch:
-      security: [{session: []}]
-      parameters:
-        - $ref: '#/components/parameters/CsrfToken'
+      operationId: updateTodo
+      tags: [Todos]
+      summary: Update a task
+      description: Changes any combination of the title, description, and completion state.
+      security:
+        - sessionCookie: []
+          csrfToken: []
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              type: object
-              minProperties: 1
-              additionalProperties: false
-              properties:
-                title: {type: string}
-                description: {type: string}
-                completed: {type: boolean}
+              $ref: '#/components/schemas/UpdateTodoRequest'
+            examples:
+              complete:
+                summary: Mark as completed
+                value:
+                  completed: true
+              rename:
+                summary: Rename
+                value:
+                  title: Review the updated assignment
       responses:
+        '500':
+          $ref: '#/components/responses/InternalError'
         '200':
-          description: Task updated
+          description: The updated task.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Todo'
         '401':
-          description: No authenticated session
+          $ref: '#/components/responses/Unauthenticated'
         '403':
-          description: Missing or invalid CSRF token
+          $ref: '#/components/responses/CsrfInvalid'
         '404':
-          description: Task not found
+          $ref: '#/components/responses/NotFound'
         '422':
-          description: Invalid payload
+          $ref: '#/components/responses/ValidationFailed'
     delete:
-      security: [{session: []}]
-      parameters:
-        - $ref: '#/components/parameters/CsrfToken'
+      operationId: deleteTodo
+      tags: [Todos]
+      summary: Delete a task
+      description: Deletes the task. Its key is not reused.
+      security:
+        - sessionCookie: []
+          csrfToken: []
       responses:
+        '500':
+          $ref: '#/components/responses/InternalError'
         '204':
-          description: Task deleted
+          description: Task deleted.
         '401':
-          description: No authenticated session
+          $ref: '#/components/responses/Unauthenticated'
         '403':
-          description: Missing or invalid CSRF token
+          $ref: '#/components/responses/CsrfInvalid'
         '404':
-          description: Task not found
+          $ref: '#/components/responses/NotFound'
 components:
-  parameters:
-    CsrfToken:
-      in: header
-      name: X-CSRF-Token
-      required: true
-      schema: {type: string}
   securitySchemes:
-    session:
+    sessionCookie:
       type: apiKey
       in: cookie
       name: zentask_session
+      description: Server-side session cookie set by register and login.
+    csrfToken:
+      type: apiKey
+      in: header
+      name: X-CSRF-Token
+      description: Token from `GET /api/auth/csrf`. Required on every state-changing request.
+  parameters:
+    TodoId:
+      name: id
+      in: path
+      required: true
+      description: Task UUID. A malformed or foreign identifier returns `404`.
+      schema:
+        type: string
+        format: uuid
+  headers:
+    NoStore:
+      required: true
+      description: The response is private to the session and must not be cached. Always contains `no-store`.
+      schema:
+        type: string
+        pattern: '(^|[ ,])no-store($|[ ,])'
+      example: max-age=0, must-revalidate, no-store, private
+  responses:
+    InternalError:
+      description: Unexpected server error. No internal details are exposed.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: internal_error
+            message: Something went wrong. Please try again.
+    TooManyAttempts:
+      description: Too many attempts from this client or for this username. Retry after the given delay.
+      headers:
+        Retry-After:
+          required: true
+          description: Seconds until another attempt is accepted.
+          schema:
+            type: integer
+            minimum: 0
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: too_many_attempts
+            message: Too many attempts. Try again later.
+    Unauthenticated:
+      description: No signed-in session.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: unauthenticated
+            message: Sign in to continue.
+    CsrfInvalid:
+      description: Missing or stale CSRF token.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: csrf_invalid
+            message: Your form expired. Please try again.
+    NotFound:
+      description: The task does not exist or belongs to another user.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: not_found
+            message: Task not found.
+    ValidationFailed:
+      description: The request body is not valid JSON or violates the schema.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ValidationError'
+          example:
+            code: validation_failed
+            message: Check the highlighted fields.
+            errors:
+              title: Enter a task name of at most 200 characters.
   schemas:
-    Todo:
+    ErrorCode:
+      type: string
+      description: Machine-readable error category.
+      enum:
+        - unauthenticated
+        - invalid_credentials
+        - csrf_invalid
+        - not_found
+        - username_taken
+        - key_range_exhausted
+        - validation_failed
+        - too_many_attempts
+        - method_not_allowed
+        - bad_request
+        - internal_error
+    Error:
       type: object
-      required: [id, key, title, description, completed]
+      required: [code, message]
+      additionalProperties: false
       properties:
-        id: {type: string, format: uuid}
-        key: {type: string}
-        title: {type: string}
-        description: {type: string}
-        completed: {type: boolean}
+        code:
+          $ref: '#/components/schemas/ErrorCode'
+        message:
+          type: string
+          description: Human-readable message suitable for display.
+    ValidationError:
+      type: object
+      required: [code, message, errors]
+      additionalProperties: false
+      properties:
+        code:
+          $ref: '#/components/schemas/ErrorCode'
+        message:
+          type: string
+        errors:
+          type: object
+          description: Message per invalid field. Unknown fields are reported under their own name.
+          additionalProperties:
+            type: string
+    CsrfToken:
+      type: object
+      required: [token]
+      additionalProperties: false
+      properties:
+        token:
+          type: string
+          pattern: '^[0-9a-f]{64}$'
     User:
       type: object
       required: [id, username]
+      additionalProperties: false
       properties:
-        id: {type: string, format: uuid}
-        username: {type: string}
+        id:
+          type: string
+          format: uuid
+        username:
+          type: string
+          minLength: 1
+          maxLength: 40
+      example:
+        id: 7d0c3c55-8a2f-4d3e-9a51-0f7a6f0d2b11
+        username: ada.lovelace
+    RegisterRequest:
+      type: object
+      required: [username, password]
+      additionalProperties: false
+      properties:
+        username:
+          type: string
+          description: 1–40 ASCII letters, digits, dots, underscores, or hyphens. Surrounding ASCII whitespace is trimmed.
+          pattern: '^[ \t\n\r]*[A-Za-z0-9_.-]{1,40}[ \t\n\r]*$'
+        password:
+          type: string
+          format: password
+          description: 8–72 bytes of UTF-8 without NUL characters (the bcrypt input limit).
+          minLength: 8
+          maxLength: 72
+    LoginRequest:
+      type: object
+      required: [username, password]
+      description: Unknown properties are ignored. Non-string values fail like wrong credentials.
+      properties:
+        username:
+          type: string
+        password:
+          type: string
+          format: password
+          maxLength: 72
+    Todo:
+      type: object
+      required: [id, key, title, description, completed]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        key:
+          type: string
+          description: Per-user sequential key. Immutable once issued.
+          pattern: '^[A-Z]{1,10}[0-9]{1,18}$'
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        description:
+          type: string
+          maxLength: 10000
+        completed:
+          type: boolean
+      example:
+        id: 0b6c8a3e-3f0e-4a7b-9c55-5d1f8e2a7c90
+        key: ZEN00001
+        title: Review the assignment
+        description: Check every acceptance criterion.
+        completed: false
+    TodoList:
+      type: array
+      items:
+        $ref: '#/components/schemas/Todo'
+    CreateTodoRequest:
+      type: object
+      required: [title]
+      additionalProperties: false
+      properties:
+        title:
+          type: string
+          description: 1–200 Unicode characters after trimming surrounding whitespace.
+          minLength: 1
+          maxLength: 200
+        description:
+          type: string
+          description: Up to 10,000 Unicode characters. Defaults to an empty string.
+          maxLength: 10000
+    UpdateTodoRequest:
+      type: object
+      minProperties: 1
+      additionalProperties: false
+      properties:
+        title:
+          type: string
+          description: 1–200 Unicode characters after trimming surrounding whitespace.
+          minLength: 1
+          maxLength: 200
+        description:
+          type: string
+          maxLength: 10000
+        completed:
+          type: boolean

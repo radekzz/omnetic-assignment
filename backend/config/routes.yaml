@@ -1,6 +1,5 @@
-api:
-  resource: ../src/AuthController.php
-  type: attribute
-todos:
-  resource: ../src/TodoController.php
+controllers:
+  resource:
+    path: ../src/Controller/
+    namespace: App\Controller
   type: attribute
