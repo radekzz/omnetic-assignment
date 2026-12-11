@@ -16,9 +16,17 @@ When the user asks for „další krok“, finish the current slice in this orde
 - Preserve unrelated work and keep API, browser behavior, tests, and OpenAPI consistent. Record durable tradeoffs in an ADR.
 - Trace changes from their normal entry point through validation, authorization, persistence, and error handling.
 
+## Project conventions
+
+- `openapi.yaml` is the single API contract. Change it first, run `npm run api:lint` and `npm run api:generate`, then implement the backend. Never edit `src/api/generated/`. Put cache tags and optimistic updates in `src/api/zentaskApi.ts`.
+- All server state goes through the single RTK Query API in `src/api/`. Keep local UI state in components. Navigate with React Router, never with `window.location`.
+- Backend: thin controllers, validation in `backend/src/Dto`, rules and transactions in `backend/src/Service`, owner-scoped parametrized SQL in `backend/src/Repository`. CSRF and authentication are central (`backend/src/Security`). Don't re-implement them per action.
+- Keep the prototype's look: use `src/theme/tokens.ts` and `src/theme/prototypeStyles.ts`. `e2e/prototype-parity.spec.ts` guards it on every run, and so will the pixel baselines in `e2e/visual` once they are committed.
+- Run the checks listed in the README for the layers you touch. CI runs all of them.
+
 ## Agent collaboration
 
-- The lead owns scope, acceptance criteria, integration, and Git. Assign one implementer per write scope. Give the reviewer the diff and requirements before sharing the implementer's conclusions. Give QA the acceptance criteria and an integrated revision.
+- Roles used in this repository: architect/lead, frontend engineer, backend engineer, API contract specialist, QA engineer, security reviewer, and code reviewer. The lead owns scope, acceptance criteria, integration, and Git. Assign one implementer per write scope. Give the reviewer the diff and requirements before sharing the implementer's conclusions. Give QA the acceptance criteria and an integrated revision.
 - Use the project skills in [`.agents/skills`](.agents/skills). On clients without discovery, read the matching SKILL.md explicitly.
 - Reviewers report actionable findings with severity, file and line, impact, and an acceptance check. QA reports commands, revision, environment, outcomes, and gaps. Neither edits the reviewed change or publishes it.
 - Return findings to the implementer and rerun affected checks after the fix. Allow at most two fix-and-review cycles after the initial review. Escalate unresolved findings, conflicting requirements, or missing critical evidence to a human with options and impact. Hold the affected slice from push until resolved or explicitly accepted by the user.
@@ -39,7 +47,6 @@ When the user asks for „další krok“, finish the current slice in this orde
 ## Git workflow
 
 - Inspect status and upstream before committing. Stage only owned changes and run `git diff --cached --check`. Commit one verified slice at a time.
-- Push only with user authorization or the established “další krok” instruction. Verify the destination and upstream status after pushing. Avoid force pushes and destructive history edits.
 
 ## Definition of Done
 
