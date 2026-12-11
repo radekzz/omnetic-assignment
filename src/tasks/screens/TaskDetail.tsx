@@ -1,18 +1,14 @@
-import {Box, Button, Heading, Link, Stack, Text} from '@chakra-ui/react';
+import {Box, Heading, Stack, Text} from '@chakra-ui/react';
 import {Link as RouterLink, useNavigate, useParams} from 'react-router';
 import {TaskForm} from '../components/TaskForm';
 import {TaskCompletionButton} from '../components/TaskCompletionButton';
 import {TaskDeleteButton} from '../components/TaskDeleteButton';
 import {getErrorStatus} from '../../api/errors';
 import {useGetTodoQuery} from '../../api/zentaskApi';
+import {Button, Card} from '../../components/ui';
 import {useLeaveForm, useReturnState} from '../../routes/navigation';
-import {colors, monoFontFamily} from '../../theme/tokens';
-import {
-  prototypeBack,
-  prototypeCard,
-  prototypeHeading,
-  prototypePrimaryButton,
-} from '../../theme/prototypeStyles';
+import {colors, fontWeights, monoFontFamily} from '../../theme/tokens';
+import {prototypeHeading} from '../../theme/prototypeStyles';
 
 /** Task detail at /todos/:id, or its editor at /todos/:id/edit. */
 export function TaskDetail({editing = false}: {editing?: boolean}) {
@@ -31,18 +27,25 @@ export function TaskDetail({editing = false}: {editing?: boolean}) {
   const closeEditor = () => leaveForm(detailPath);
 
   return (
-    <Box {...prototypeCard}>
+    <Card>
       {(!todo || !editing) && (
         <Stack direction="row" align="center" gap="12px" flexWrap="wrap">
-          <Link
+          {/*
+            A real link, so the browser can open the task list in a new tab: `asChild` keeps the
+            router anchor and only takes the button styling. The prototype's `.back` inherits the
+            base text weight, which an anchor does too, so it is kept instead of the Chakra
+            button recipe's medium weight.
+          */}
+          <Button
+            variant="back"
             asChild
             aria-label="Back to tasks"
             display="inline-grid"
             placeItems="center"
-            {...prototypeBack}
+            fontWeight={fontWeights.text.base}
           >
             <RouterLink to="/todos">←</RouterLink>
-          </Link>
+          </Button>
           {todo && (
             <>
               <Heading as="h1" {...prototypeHeading}>
@@ -87,7 +90,7 @@ export function TaskDetail({editing = false}: {editing?: boolean}) {
             aria-label="Task actions"
           >
             <Button
-              {...prototypePrimaryButton}
+              variant="primary"
               onClick={() => navigate(`${detailPath}/edit`, {state: returnState})}
             >
               Edit →
@@ -101,6 +104,6 @@ export function TaskDetail({editing = false}: {editing?: boolean}) {
           Loading task…
         </Text>
       )}
-    </Box>
+    </Card>
   );
 }

@@ -1,14 +1,21 @@
-import {Box, Button, Field, Heading, Image, Input, Stack, Text} from '@chakra-ui/react';
+// The password toggle and the mode switch are none of the prototype's button variants, so they
+// stay raw Chakra buttons and are imported under a name that says so.
+import {
+  Box,
+  Button as ChakraButton,
+  Field,
+  Heading,
+  Image,
+  Input,
+  Stack,
+  Text,
+} from '@chakra-ui/react';
 import {useState, type FormEvent} from 'react';
 import {useLocation, useNavigate} from 'react-router';
 import {colors} from '../theme/tokens';
 import logo from '../assets/wordmark.svg?url';
-import {
-  prototypeCard,
-  prototypeField,
-  prototypeHeading,
-  prototypePrimaryButton,
-} from '../theme/prototypeStyles';
+import {Button, Card} from '../components/ui';
+import {prototypeField, prototypeHeading} from '../theme/prototypeStyles';
 import {getErrorMessage, getFieldErrors} from '../api/errors';
 import {useLoginMutation, useRegisterMutation} from '../api/zentaskApi';
 
@@ -61,7 +68,7 @@ export function AuthForm({mode}: {mode: AuthMode}) {
   return (
     <Box maxW="440px" mx="auto" pt="10px">
       <Image src={logo} alt="Zentask" h="32px" mx="auto" mb="24px" />
-      <Box {...prototypeCard} p="24px">
+      <Card p="24px">
         <Heading as="h1" {...prototypeHeading}>
           {registering ? 'Create your account!' : 'It’s good to have you back!'}
         </Heading>
@@ -91,7 +98,7 @@ export function AuthForm({mode}: {mode: AuthMode}) {
                   autoComplete={registering ? 'new-password' : 'current-password'}
                   type={showPassword ? 'text' : 'password'}
                 />
-                <Button
+                <ChakraButton
                   size="sm"
                   variant="ghost"
                   type="button"
@@ -111,7 +118,7 @@ export function AuthForm({mode}: {mode: AuthMode}) {
                   >
                     👁
                   </Box>
-                </Button>
+                </ChakraButton>
               </Box>
               <Field.ErrorText>{error?.errors?.password}</Field.ErrorText>
             </Field.Root>
@@ -120,14 +127,14 @@ export function AuthForm({mode}: {mode: AuthMode}) {
                 {error.message}
               </Text>
             )}
-            <Button type="submit" loading={busy} {...prototypePrimaryButton}>
+            <Button variant="primary" type="submit" loading={busy}>
               {registering ? 'Register' : 'Log in'} →
             </Button>
           </Stack>
         </form>
         <Text textAlign="center" fontSize="sm" mt="16px" color={colors.text.secondary}>
           {registering ? 'Already have an account?' : 'Don’t have an account?'}{' '}
-          <Button
+          <ChakraButton
             h="auto"
             minW={0}
             p={0}
@@ -146,9 +153,9 @@ export function AuthForm({mode}: {mode: AuthMode}) {
             }
           >
             {registering ? 'Log in' : 'Register'}
-          </Button>
+          </ChakraButton>
         </Text>
-      </Box>
+      </Card>
     </Box>
   );
 }

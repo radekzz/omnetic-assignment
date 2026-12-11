@@ -1,4 +1,4 @@
-import {Box, Button, Heading, Image, Stack, Text} from '@chakra-ui/react';
+import {Box, Heading, Image, Stack, Text} from '@chakra-ui/react';
 import {useState} from 'react';
 import {useNavigate} from 'react-router';
 import {TaskRow} from '../components/TaskRow';
@@ -11,11 +11,12 @@ import {
   type Todo,
 } from '../../api/zentaskApi';
 import {useAppDispatch} from '../../app/hooks';
+import {Button, Card} from '../../components/ui';
 import {useSignedInUser} from '../../routes/guards';
 import {useReturnState} from '../../routes/navigation';
 import {formatDate} from '../../utils/formatDate';
 import {colors, fontSizes} from '../../theme/tokens';
-import {prototypeCard, prototypeHeading, prototypePrimaryButton} from '../../theme/prototypeStyles';
+import {prototypeHeading} from '../../theme/prototypeStyles';
 import emptyTasks from '../../assets/empty-tasks.svg?url';
 
 type RowAction = 'completion' | 'delete';
@@ -65,7 +66,7 @@ export function TaskList() {
   }
 
   return (
-    <Box {...prototypeCard}>
+    <Card>
       <Stack gap="24px">
         <Stack direction="row" justify="space-between" align="start" gap="12px">
           <Box minW="0">
@@ -77,8 +78,8 @@ export function TaskList() {
             </Text>
           </Box>
           <Button
+            variant="primary"
             flexShrink={0}
-            {...prototypePrimaryButton}
             disabled={!todos}
             onClick={() => navigate('/todos/new', {state: returnState})}
           >
@@ -138,6 +139,6 @@ export function TaskList() {
           !isError && <Text role="status">Loading tasks…</Text>
         )}
       </Stack>
-    </Box>
+    </Card>
   );
 }

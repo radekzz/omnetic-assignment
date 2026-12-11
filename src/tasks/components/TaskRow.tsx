@@ -1,6 +1,7 @@
-import {Box, Button, Checkbox, Link, Menu, Portal, Stack, Text} from '@chakra-ui/react';
+import {Box, Button, Link, Menu, Portal, Stack, Text} from '@chakra-ui/react';
 import {Link as RouterLink} from 'react-router';
 import type {Todo} from '../../api/zentaskApi';
+import {Checkbox} from '../../components/ui';
 import {useReturnState} from '../../routes/navigation';
 import {colors, monoFontFamily} from '../../theme/tokens';
 
@@ -26,28 +27,14 @@ export function TaskRow({
   return (
     <Box as="li" overflowWrap="anywhere" py="12px">
       <Stack direction="row" align="start" gap="12px">
-        <Checkbox.Root
+        <Checkbox
+          label={`Completed: ${todo.title}`}
           checked={todo.completed}
           disabled={busy}
           onCheckedChange={() => act('completion')}
-        >
-          <Checkbox.HiddenInput aria-label={`Completed: ${todo.title}`} />
-          <Checkbox.Control
-            boxSize="20px"
-            mt="2px"
-            border="1px solid"
-            borderColor={colors.border.gray}
-            bg={colors.fill.white}
-            borderRadius="full"
-            _checked={{
-              bg: colors.fill.brand,
-              borderColor: colors.fill.brand,
-              color: colors.text.white,
-            }}
-          >
-            <Checkbox.Indicator />
-          </Checkbox.Control>
-        </Checkbox.Root>
+          // Line up the control with the first line of the title next to it.
+          mt="2px"
+        />
         <Box flex="1" minW="0">
           <Text fontWeight="medium" fontSize="sm">
             <Link asChild color={todo.completed ? colors.text.tertiary : colors.text.primary}>

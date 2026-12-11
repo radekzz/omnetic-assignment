@@ -52,6 +52,7 @@ Solid arrows are runtime calls. Dotted arrows are build-time or test-time links 
 │   │   └── generated/        client generated from openapi.yaml (never edited by hand)
 │   ├── app/                  Typed Redux store and hooks
 │   ├── auth/                 Sign-in/registration form and the session hook
+│   ├── components/ui/        In-house building blocks: Button, Card, Checkbox (with their Jest test)
 │   ├── tasks/
 │   │   ├── screens/          TaskScreen (/todos layout), TaskList, NewTask, TaskDetail (detail + edit)
 │   │   └── components/       TaskRow, TaskForm, TaskCompletionButton, TaskDeleteButton
@@ -109,6 +110,7 @@ Vite forwards relative `/api` requests to the API published on loopback by Compo
 | [src/api/errors.ts](src/api/errors.ts)               | Turns API errors into user-facing text and per-field messages.                                                         |
 | [src/app/](src/app/)                                 | Typed store (`makeStore`) and hooks.                                                                                   |
 | [src/auth/](src/auth/), [src/tasks/](src/tasks/)     | Screens and components. Local UI state (busy flags, form errors, password visibility) stays in components.             |
+| [src/components/ui/](src/components/ui/)             | `Button` (`primary`/`secondary`/`back`), `Card` and `Checkbox`: typed wrappers over Chakra primitives.                 |
 | [src/theme/](src/theme/)                             | Design tokens from the prototype and shared Chakra style props.                                                        |
 
 ### Routes

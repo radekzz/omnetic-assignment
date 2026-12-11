@@ -135,6 +135,7 @@ PostgreSQL 17 (users, todos, per-user key counter; SQL migrations in backend/mig
 | `src/api/`                                                 | The single RTK Query API, CSRF-aware base query, cache rules, error helpers     |
 | `src/app/`                                                 | Typed Redux store and hooks                                                     |
 | `src/auth/`, `src/tasks/`                                  | Screens and components                                                          |
+| `src/components/ui/`                                       | In-house `Button`, `Card` and `Checkbox` built on Chakra primitives             |
 | `src/theme/`                                               | Design tokens and shared Chakra style props                                     |
 | `backend/src/{Controller,Dto,Service,Repository,Security}` | HTTP mapping, input validation, business rules, SQL, session/CSRF/rate limiting |
 | `backend/migrations/`                                      | Ordered SQL migrations                                                          |

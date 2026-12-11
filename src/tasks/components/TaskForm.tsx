@@ -1,15 +1,10 @@
-import {Button, Field, Heading, Input, Stack, Text, Textarea} from '@chakra-ui/react';
+import {Field, Heading, Input, Stack, Text, Textarea} from '@chakra-ui/react';
 import {useState, type FormEvent} from 'react';
 import {colors, monoFontFamily} from '../../theme/tokens';
 import {getErrorMessage} from '../../api/errors';
 import {useCreateTodoMutation, useUpdateTodoMutation, type Todo} from '../../api/zentaskApi';
-import {
-  prototypeBack,
-  prototypeButton,
-  prototypeField,
-  prototypeHeading,
-  prototypePrimaryButton,
-} from '../../theme/prototypeStyles';
+import {Button} from '../../components/ui';
+import {prototypeField, prototypeHeading} from '../../theme/prototypeStyles';
 
 export function TaskForm({
   todo,
@@ -53,15 +48,7 @@ export function TaskForm({
     <form onSubmit={submit}>
       <Stack gap="16px">
         <Stack direction="row" align="center" gap="12px" mb="8px">
-          <Button
-            size="xs"
-            type="button"
-            aria-label="Back"
-            variant="ghost"
-            {...prototypeBack}
-            disabled={busy}
-            onClick={onCancel}
-          >
+          <Button variant="back" type="button" aria-label="Back" disabled={busy} onClick={onCancel}>
             ←
           </Button>
           <Heading as="h1" {...prototypeHeading}>
@@ -100,16 +87,10 @@ export function TaskForm({
           </Text>
         )}
         <Stack direction={{base: 'column-reverse', sm: 'row'}} justify="space-between">
-          <Button
-            type="button"
-            variant="ghost"
-            {...prototypeButton}
-            disabled={busy}
-            onClick={onCancel}
-          >
+          <Button variant="secondary" type="button" disabled={busy} onClick={onCancel}>
             {todo ? 'Discard changes' : 'Cancel'}
           </Button>
-          <Button type="submit" loading={busy} {...prototypePrimaryButton}>
+          <Button variant="primary" type="submit" loading={busy}>
             {todo ? 'Save changes' : 'Create task'} →
           </Button>
         </Stack>
