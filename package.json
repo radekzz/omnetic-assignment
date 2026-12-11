@@ -23,7 +23,8 @@
     "api:contract:test": "playwright test --project=contract",
     "test:e2e": "playwright test --project=desktop --project=mobile",
     "test:visual": "sh scripts/test-visual.sh",
-    "test:visual:update": "sh scripts/test-visual.sh --update-snapshots"
+    "test:visual:update": "sh scripts/test-visual.sh --update-snapshots",
+    "agent:loop": "node scripts/agent-loop.mjs"
   },
   "dependencies": {
     "@chakra-ui/react": "^3.38.0",
