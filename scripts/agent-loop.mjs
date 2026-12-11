@@ -53,10 +53,14 @@ function sh(command) {
   return {status: result.status ?? 1, output: `${result.stdout ?? ''}${result.stderr ?? ''}`};
 }
 
-/** Runs one Claude Code profile non-interactively and returns its final text. */
+/**
+ * Runs one Claude Code profile non-interactively. Returns {ok, text}; ok is false when the client
+ * reports an error (for example a usage limit), so the loop can stop instead of treating the
+ * error message as the agent's answer.
+ */
 function runAgent(profile, prompt, allowedTools, logFile) {
   writeFileSync(`${logFile}.prompt.md`, prompt);
-  if (args['dry-run']) return `(dry run: ${profile} not started)`;
+  if (args['dry-run']) return {ok: true, text: `(dry run: ${profile} not started)`};
   const cli = ['-p', '--agent', profile, '--no-session-persistence', '--output-format', 'json'];
   cli.push('--permission-mode', profile === 'zentask-implementer' ? 'acceptEdits' : 'default');
   cli.push('--allowedTools', allowedTools.join(','));
@@ -68,10 +72,21 @@ function runAgent(profile, prompt, allowedTools, logFile) {
   });
   writeFileSync(`${logFile}.json`, result.stdout || result.stderr || '');
   try {
-    return JSON.parse(result.stdout).result ?? '';
+    const output = JSON.parse(result.stdout);
+    return {ok: result.status === 0 && !output.is_error, text: output.result ?? ''};
   } catch {
-    return `Agent failed to run (exit ${result.status}): ${(result.stderr || result.stdout).slice(0, 2000)}`;
+    const text = (result.stderr || result.stdout || '').slice(0, 2000);
+    return {ok: false, text: `exit ${result.status}: ${text}`};
   }
+}
+
+/** Ends the run when an agent call itself failed; nothing after it can be trusted. */
+function stopOnAgentFailure(iteration, role, call) {
+  if (call.ok) return false;
+  console.log(`${role} failed: ${call.text.split('\n')[0]}`);
+  summary.iterations.push({iteration, failedRole: role, error: call.text.slice(0, 2000)});
+  summary.outcome = `escalate: the ${role} call failed`;
+  return true;
 }
 
 const tail = (text, lines = 60) => text.trim().split('\n').slice(-lines).join('\n');
@@ -93,7 +108,7 @@ for (let iteration = 1; iteration <= maxIterations; iteration += 1) {
   ]
     .filter(Boolean)
     .join('\n');
-  const workerReport = runAgent(
+  const worker = runAgent(
     'zentask-implementer',
     workerPrompt,
     [
@@ -110,6 +125,7 @@ for (let iteration = 1; iteration <= maxIterations; iteration += 1) {
     ],
     join(dir, 'worker')
   );
+  if (stopOnAgentFailure(iteration, 'worker', worker)) break;
 
   console.log(`--- Iteration ${iteration}: tester (${checks.length} checks)`);
   const results = checks.map((command) => {
@@ -133,19 +149,21 @@ for (let iteration = 1; iteration <= maxIterations; iteration += 1) {
     `\n## Untracked files\n\n${untracked || '(none)'}`,
     `\n## Diff\n\n\`\`\`diff\n${diff.slice(0, 200_000)}\n\`\`\``,
   ].join('\n');
-  const review = runAgent(
+  const reviewCall = runAgent(
     'zentask-reviewer',
     reviewPrompt,
     ['Read', 'Glob', 'Grep'],
     join(dir, 'review')
   );
+  if (stopOnAgentFailure(iteration, 'reviewer', reviewCall)) break;
+  const review = reviewCall.text;
   writeFileSync(join(dir, 'review.md'), review);
   const verdict = /VERDICT:\s*approve\b/i.test(review) ? 'approve' : 'request-changes';
   console.log(`Reviewer verdict: ${args['dry-run'] ? 'skipped (dry run)' : verdict}`);
 
   summary.iterations.push({
     iteration,
-    workerReport: workerReport.slice(0, 4000),
+    workerReport: worker.text.slice(0, 4000),
     checks: results.map(({command, status}) => ({command, status})),
     verdict: args['dry-run'] ? 'skipped' : verdict,
   });
