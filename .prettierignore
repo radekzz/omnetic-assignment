@@ -55,4 +55,8 @@ playwright-report/
 # Generated API documentation (npm run api:docs)
 docs/api/
 .agent-loop/
+# Recorded eval runs and graded reports stay byte-for-byte as recorded.
+docs/evals/*.md
+!docs/evals/README.md
+docs/evals/proposed-grades/
 .playwright-mcp/

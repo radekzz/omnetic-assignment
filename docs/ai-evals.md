@@ -19,6 +19,6 @@ npx playwright test e2e/tasks.spec.ts e2e/registration.spec.ts
 node tools/score-ai-eval.mjs /path/to/graded-report.json
 ```
 
-For each criterion, a human reads the agent response and confirms its evidence against the recorded revision and test output. Write the report outside the repository. Use `pass` only with corroborated evidence, `fail` for wrong or contradicted results, and `not-run` for missing evidence. The scorer validates completeness and returns a nonzero exit code for an incomplete or failing run. It does not interpret logs or judge prose automatically.
+For each criterion, a human reads the agent response and confirms its evidence against the recorded revision and test output. Write the report outside the repository while grading; commit it under `docs/evals/` only after checking it holds no credentials or session data. Use `pass` only with corroborated evidence, `fail` for wrong or contradicted results, and `not-run` for missing evidence. The scorer validates completeness and returns a nonzero exit code for an incomplete or failing run. It does not interpret logs or judge prose automatically.
 
 The JSON structure is `{"revision":"<git SHA>","case":"authorization","criteria":{"owner-scope":{"status":"not-run","evidence":"No code inspection was recorded."},"runtime-evidence":{"status":"not-run","evidence":"No test run was recorded."}}}`. This is a format example with no passing claims. Repeat once per case. Keep logs free of credentials and session data.
