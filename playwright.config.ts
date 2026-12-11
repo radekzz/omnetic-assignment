@@ -36,6 +36,8 @@ if (process.env.PLAYWRIGHT_VISUAL === '1') {
 export default defineConfig({
   testDir: './e2e',
   forbidOnly: Boolean(process.env.CI),
+  // In CI a missing baseline is a failure, never silently recorded. `--update-snapshots` overrides.
+  updateSnapshots: process.env.CI ? 'none' : 'missing',
   reporter: process.env.CI ? [['list'], ['html', {open: 'never'}]] : 'list',
   snapshotPathTemplate: '{testDir}/__screenshots__/{testFilePath}/{projectName}/{arg}{ext}',
   expect: {toHaveScreenshot: {maxDiffPixelRatio: 0.01, animations: 'disabled'}},
