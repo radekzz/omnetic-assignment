@@ -59,7 +59,7 @@ function sh(command) {
 
 /**
  * Runs one Claude Code profile non-interactively. Returns {ok, text}; ok is false when the client
- * reports an error (for example a usage limit), so the loop can stop instead of treating the
+ * reports an error, so the loop can stop instead of treating the
  * error message as the agent's answer.
  */
 function runAgent(profile, prompt, allowedTools, logFile) {
