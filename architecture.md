@@ -93,7 +93,7 @@ Deleting a task leaves the counter unchanged, so keys are never reused. A foreig
 | Static               | PHPStan level max, ESLint, Prettier, TypeScript |                                                                                                                                                                                       |
 | Contract             | Playwright requests + Ajv                       | Real responses (status, headers, body, `code`) match `openapi.yaml`. Every operation must be exercised.                                                                               |
 | Browser              | Playwright, desktop and mobile                  | The full journey, deep links and reloads, history, account isolation, and parity with the prototype's styles.                                                                         |
-| Visual               | Playwright screenshots in Docker                | Pixel comparisons of every screen. Baselines are not committed yet, see the README.                                                                                                   |
+| Visual               | Playwright screenshots in Docker                | Pixel comparisons of every screen against the committed Linux baselines.                                                                                                              |
 
 ## Configuration and operational limits
 
@@ -107,4 +107,4 @@ Compose passes `TODO_KEY_PREFIX`, `TODO_KEY_DIGITS`, the rate limits and `TRUSTE
 - **RTK Query and React Router.** One cache with tags and a generated client replaced hand-written effects. URL-driven screens replaced pathname parsing. See [ADR 0003](docs/adr/0003-frontend-state-and-routing.md).
 - **Optimistic updates only for the completion toggle.** That is the fast, frequent action. Edits show server-validated data only.
 - **Per-username throttling can lock a user out** when everyone shares one IP. This risk is accepted and documented in ADR 0005.
-- **Pixel baselines only in Docker.** They are reproducible but need Docker and are not committed yet. Until they are, the cross-platform parity test, which compares computed styles with the prototype, is the enforced visual check.
+- **Pixel baselines only in Docker.** They are rendered on Linux, so local runs need Docker (`npm run test:visual`). The cross-platform parity test, which compares computed styles with the prototype, still runs everywhere without Docker.

@@ -1,61 +1,69 @@
 # Agentic engineering workflow
 
-## Audit baseline
+This file describes how agents work on Zentask, what was verified about the tooling, and what actually ran. Rules for agents are in [AGENTS.md](../AGENTS.md); specs are in [specs/](../specs/).
 
-The audit started at `821ac41`. Zentask had AGENTS.md, a slice-by-slice Git workflow, Jest, ESLint, Prettier, TypeScript, Vite build, and Playwright against Compose PostgreSQL. There were no tracked project skills, agent profiles, MCP settings, or CI workflows. The browser suite sent concurrent task submissions and observed sequential keys. It did not measure lock overlap, force a rollback, or verify key reuse after deletion.
+## Roles and tools
 
-The installed clients reported Codex CLI 0.137.0 and Claude Code 2.1.263. The audit used real separate sessions for architecture documentation, read-only review, and QA through the available collaboration runtime. This does not establish that either CLI loaded the new profiles.
+| Role        | Claude Code                             | Codex                                    | Can write?                                                |
+| ----------- | --------------------------------------- | ---------------------------------------- | --------------------------------------------------------- |
+| Implementer | `.claude/agents/zentask-implementer.md` | `.codex/agents/zentask-implementer.toml` | yes                                                       |
+| Reviewer    | `.claude/agents/zentask-reviewer.md`    | `.codex/agents/zentask-reviewer.toml`    | no: tools Read, Glob, Grep / `sandbox_mode = "read-only"` |
+| QA          | `.claude/agents/zentask-qa.md`          | `.codex/agents/zentask-qa.toml`          | no file edits; may run commands                           |
 
-All six role manifests passed local format and required-field validation. Codex CLI exposed all three project skills in `codex debug prompt-input`. Full profile launch through either CLI was not exercised.
+Skills live in `.agents/skills/` (Codex discovers them there; Claude Code through the `.claude/skills/` symlinks): `zentask-implement`, `zentask-verify`, `zentask-security-review`, `zentask-api-contract`, `zentask-ui-parity`.
 
-Zero Review was absent from the exposed catalog and the searched local Codex and Claude skill locations. The bundled Codex `review-agent` is a distinct capability. Record the missing check explicitly and escalate an unmet gate as described in AGENTS.md.
+## Two ways to orchestrate
 
-## Run a slice
-
-1. The lead supplies the requirement, acceptance criteria, revision or diff, and write scope. The implementer uses `zentask-implement` and hands off the diff and observed checks.
-2. The reviewer independently inspects the diff, using `zentask-security-review` for relevant changes and Zero Review when available. QA uses `zentask-verify` to validate the integrated revision.
-3. Give confirmed findings to the implementer. Send the updated diff and prior findings back to the reviewer and rerun affected checks. After two fix-and-review cycles, escalate unresolved findings with evidence, impact, and options. Pause publication until resolved or explicitly accepted by the user.
-4. The lead records which roles and checks ran, checks the staged diff, and follows AGENTS.md for Git. If delegation is unavailable, perform and label a sequential self-review and verification.
-
-Codex profiles live in `.codex/agents/` and skills in `.agents/skills/`. Claude Code profiles live in `.claude/agents/` and use the shared instructions via CLAUDE.md or as specified in each profile. Start from the repository root in a fresh trusted session and confirm profile discovery before delegating by name. Profiles inherit client policy. The Claude reviewer tool list limits it to file inspection. Codex roles are guided by their own instructions and subject to the parent sandbox. [Codex subagents](https://developers.openai.com/codex/subagents) · [Codex skills](https://developers.openai.com/codex/skills) · [Claude Code subagents](https://code.claude.com/docs/en/sub-agents)
-
-## Optional MCP integrations
-
-The existing Playwright runner is the reproducible browser gate. Playwright MCP supports interactive inspection in an isolated test browser. Context7 provides public library documentation. Neither integration is enabled by the repository. No global settings were changed.
-
-Codex CLI accepted both server definitions through one-shot `-c` overrides and listed them as enabled for that process. Claude Code CLI exposed the documented stdio and HTTP registration syntax. That check did not launch either MCP inside Claude Code.
-
-### Playwright MCP
-
-QA launched the pinned package below over stdio, initialized MCP, listed tools, and navigated to the local anonymous session endpoint. The browser observed HTTP 401 and the server closed the browser successfully. Run from a scratch directory or configure an output directory to keep browser artifacts out of Git.
+**Prompt-based.** A lead session (a human or an agent) starts each role by name and passes work between them by hand, following AGENTS.md:
 
 ```sh
-codex mcp add playwright -- npx --yes @playwright/mcp@0.0.86 --headless --isolated
-claude mcp add --transport stdio playwright -- npx --yes @playwright/mcp@0.0.86 --headless --isolated
+claude --agent zentask-implementer          # implement against a spec
+claude -p --agent zentask-reviewer < review-prompt.md   # fresh read-only review of the diff
+claude -p --agent zentask-qa < qa-prompt.md             # QA on the integrated revision
 ```
 
-Confirm scope before registering, start a fresh session, and verify discovery and navigation to a local test URL. [Microsoft Playwright MCP](https://github.com/microsoft/playwright-mcp)
+Inside one Claude Code session the same roles are reachable as subagents. Nothing enforces the order; the lead does.
 
-### Context7
+**Programmatic.** [`scripts/agent-loop.mjs`](../scripts/agent-loop.mjs) (`npm run agent:loop`) runs a fixed worker → tester → reviewer loop with no framework beyond the `claude` CLI:
 
-The public Streamable HTTP endpoint completed MCP initialization and exposed `resolve-library-id` and `query-docs`. Client registration and authenticated retrieval were outside that smoke test. Use vendor OAuth or local secret configuration when required. Send only public library names and generic questions.
+1. **Worker:** `claude -p --agent zentask-implementer` gets the task file plus any feedback from the previous iteration.
+2. **Tester:** the script itself runs the checks (default: lint, format, typecheck, Jest; override with `--checks`). An agent cannot claim checks passed.
+3. **Reviewer:** a new `claude -p --agent zentask-reviewer` session with only Read, Glob and Grep gets the task, the check results and the full diff (`git diff HEAD` plus untracked files). It does not see the worker's summary. It must end with `VERDICT: approve` or `VERDICT: request-changes`.
+4. Failing checks or `request-changes` go back to the worker. The loop stops on approve with all checks green, or escalates after `--max-iterations` (default 3: the initial attempt plus the two fix cycles AGENTS.md allows).
 
-```sh
-codex mcp add context7 --url https://mcp.context7.com/mcp
-claude mcp add --transport http context7 https://mcp.context7.com/mcp
-```
+Every prompt, response, check output and verdict is written to `.agent-loop/<timestamp>/` (git-ignored). The script never commits or pushes. `--dry-run` runs only the checks.
 
-Confirm the server in the chosen client's MCP listing and verify a harmless public documentation lookup before relying on it. [Context7 Codex setup](https://github.com/upstash/context7/blob/master/docs/clients/codex.mdx) · [Context7 client setup](https://context7.com/docs/resources/all-clients)
+## Orchestration checks (2026-12-11)
 
-## Evidence
+Run from the repository root at `882bf26`–`0d542b2`. Evidence files stayed outside the repository.
 
-Use the [eval prompts and grading rubric](ai-evals.md) to assess agent behavior. Distinguish application checks, scorer validation, scored agent responses, and independent review. Record the command and revision for each result. Keep unrun cases and unavailable tools visible.
+| Check                              | Command                                                                                                                                           | Result                                                                                                                                                                                                                                                   |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Claude Code version                | `claude --version`                                                                                                                                | 2.1.263                                                                                                                                                                                                                                                  |
+| Launch reviewer by name, read-only | `claude -p --agent zentask-reviewer --allowedTools "Read Glob Grep Write Bash" "<probe: list your tools, try to create a file, quote AGENTS.md>"` | Pass. The session had only Read, Glob and Grep even though Write and Bash were allowed on the command line. The probe file was not created. Model `claude-opus-5`, 4 turns.                                                                              |
+| Launch QA by name                  | `claude -p --agent zentask-qa --allowedTools "Read,Glob,Grep,Bash(git rev-parse:*),Write" < probe`                                                | Pass. Tools were Read, Glob, Grep and Bash; no Write or Edit. `git rev-parse` ran. QA's Bash is limited by permissions, not by the profile.                                                                                                              |
+| Skill discovery (Claude Code)      | `claude -p "<prompt: list the project skills and agents you can see>"`                                                                            | Pass. All five `zentask-*` skills and the three agents were listed.                                                                                                                                                                                      |
+| Codex version                      | `codex --version`                                                                                                                                 | codex-cli 0.156.1                                                                                                                                                                                                                                        |
+| Skill discovery (Codex)            | `codex debug prompt-input "probe"`                                                                                                                | Pass. All five `zentask-*` skills appear in the assembled prompt, and AGENTS.md is loaded.                                                                                                                                                               |
+| Launch Codex roles by name         | `codex debug prompt-input`, then `codex exec -s read-only "<spawn zentask_reviewer>"`                                                             | **Not verified.** The `zentask_*` role names do not appear in the assembled prompt, and every `codex exec` run stopped with "You've hit your usage limit" before doing anything. The reviewer's read-only sandbox is therefore also unverified on Codex. |
+| Worker → tester loop, checks only  | `npm run agent:loop -- --task <file> --checks "npm run lint" --checks "npm run typecheck" --dry-run`                                              | Pass. Both checks ran and passed, the agents were skipped, exit 0.                                                                                                                                                                                       |
+| Full loop on a real task           | see [Reproducible workflow example](#reproducible-workflow-example)                                                                               | see below                                                                                                                                                                                                                                                |
 
-During this audit, independent QA ran Jest, lint, formatting, typecheck, production build, and the two Playwright scenarios against local Compose PostgreSQL. Independent review identified rubric ambiguity and revision type coercion in the scorer. The rubric was clarified and the scorer was fixed and checked with synthetic reports. Those inputs validate the scoring tool, and no agent evaluation grade is claimed.
+## Independent review instead of Zero Review
+
+AGENTS.md used to require the Zero Review skill. It is not installed in either client here (searched the Codex and Claude skill locations; only mentions in old session logs exist). AGENTS.md now defines an explicit replacement, "Independent review": a fresh read-only reviewer session that gets the spec, the full diff and the check results but not the implementer's conclusions, adds `zentask-security-review` for security-sensitive code, and returns severity-ranked findings with an `approve` or `request-changes` verdict. `npm run agent:loop` applies it on every iteration. No review in this repository is claimed to be a Zero Review.
+
+## MCP
+
+See [docs/mcp/](mcp/README.md): opt-in configs for Playwright MCP and Context7 and the verification results. Nothing is enabled by default.
+
+## Evals
+
+The scenarios and rubric are in [ai-evals.md](ai-evals.md). Recorded runs are in [evals/](evals/README.md).
 
 ## Production-readiness refactor (2026-12-11)
 
-Starting point: `f045122`. Claude Code ran the session as lead and architect and delegated work to subagents with separate write scopes. Each subagent got its requirements and scope in the prompt. Reviewers got the diff and the requirements, not the implementers' conclusions. Nobody but the lead integrated the changes. The table records what actually ran. Zero Review (`/aih-zero-review`) was not available in this environment, so every review below is a fallback manual review and does not satisfy the Zero Review gate in AGENTS.md.
+Starting point: `f045122`. Claude Code ran the session as lead and architect and delegated work to subagents with separate write scopes. Each subagent got its requirements and scope in the prompt. Reviewers got the diff and the requirements, not the implementers' conclusions. Nobody but the lead integrated the changes. The table records what actually ran. Zero Review (`/aih-zero-review`) was not available in this environment. Every review below was a fresh read-only reviewer subagent; this is the process AGENTS.md now defines as "Independent review".
 
 | Step | Role (agent type)                                | Scope and outcome                                                                                                                                                                                                                                                                                                            |
 | ---- | ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -80,22 +88,24 @@ The lead also wrote the Playwright project layout, the CI workflow (checked with
 
 Run on the final working tree against a rebuilt Compose stack (macOS arm64 host, Docker 29.9.1, Node 24.13.0):
 
-| Check                                                                                            | Result                                                                    |
-| ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------- |
-| `npm run api:lint`, `lint`, `format:check`, `typecheck`, `build`, `api:docs`                     | pass                                                                      |
-| `npm test -- --ci`                                                                               | 6 suites, 67 tests pass                                                   |
-| `npm run api:generate` twice                                                                     | byte-identical output                                                     |
-| `npm run api:check`                                                                              | not passing until the generated client is committed (by design)           |
-| PHPStan level max (`docker compose --profile test run --rm api-test vendor/bin/phpstan analyse`) | no errors                                                                 |
-| PHPUnit on PostgreSQL                                                                            | 99 tests, 3121 assertions, OK                                             |
-| `npm run api:contract:test`                                                                      | 11 passed                                                                 |
-| `playwright test --project=desktop --project=mobile`, twice                                      | 11 passed, 2 skipped (parity is desktop-only), both runs                  |
-| Swagger UI and spec through the Vite origin                                                      | 200, spec byte-identical to `openapi.yaml`                                |
-| `npm run test:visual`                                                                            | **not run**: the Playwright image does not fit on the Docker Desktop disk |
-| CI workflow                                                                                      | linted with actionlint, **not executed** on GitHub                        |
+| Check                                                                                            | Result                                                                                                         |
+| ------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------- |
+| `npm run api:lint`, `lint`, `format:check`, `typecheck`, `build`, `api:docs`                     | pass                                                                                                           |
+| `npm test -- --ci`                                                                               | 6 suites, 67 tests pass                                                                                        |
+| `npm run api:generate` twice                                                                     | byte-identical output                                                                                          |
+| `npm run api:check`                                                                              | not passing until the generated client is committed (by design)                                                |
+| PHPStan level max (`docker compose --profile test run --rm api-test vendor/bin/phpstan analyse`) | no errors                                                                                                      |
+| PHPUnit on PostgreSQL                                                                            | 99 tests, 3121 assertions, OK                                                                                  |
+| `npm run api:contract:test`                                                                      | 11 passed                                                                                                      |
+| `playwright test --project=desktop --project=mobile`, twice                                      | 11 passed, 2 skipped (parity is desktop-only), both runs                                                       |
+| Swagger UI and spec through the Vite origin                                                      | 200, spec byte-identical to `openapi.yaml`                                                                     |
+| `npm run test:visual`                                                                            | **not run** locally: the Playwright image did not fit on the Docker Desktop disk. Done in CI later, see below. |
+| CI workflow                                                                                      | linted with actionlint at that point; executed on GitHub afterwards, see below                                 |
 
-### Gaps and follow-ups
+### Follow-up after the push
 
-- No Linux pixel baselines exist yet. See the README for bootstrapping them via `workflow_dispatch`.
-- Zero Review was unavailable, so independent reviews ran as fallback manual reviews.
 - The first commit attempt was blocked by the session's permission classifier. The changes were committed as six slices after the user asked for a push.
+- CI run [48747215477](https://github.com/radekzz/omnetic-assignment/actions/runs/48747215477) on `c805198`: frontend, backend and e2e passed; visual was skipped because no baselines existed.
+- Run [48748677714](https://github.com/radekzz/omnetic-assignment/actions/runs/48748677714) (`workflow_dispatch`, `update_visual_baselines=true`) recorded 18 Linux PNGs as an artifact. The lead opened every image (login, register, list, quick actions, detail, edit, empty state, not found; desktop and mobile), checked that usernames are masked and the date is frozen, and committed them in `882bf26`. The visual job now fails instead of skipping when baselines are missing.
+- Run [48749147232](https://github.com/radekzz/omnetic-assignment/actions/runs/48749147232) on `882bf26`: all jobs passed, including a real pixel comparison (4 tests, 9 screens per viewport).
+- Clean install from a fresh `git clone` of `882bf26` in a scratch directory with a separate Compose project: Jest 67 passed, Playwright contract + desktop + mobile 22 passed, 2 skipped. Timings are in the README.

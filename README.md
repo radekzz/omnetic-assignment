@@ -1,27 +1,75 @@
 # Zentask
 
-Zentask is a personal task manager with a React frontend and a Symfony JSON API on PostgreSQL. Users register, sign in with a cookie session, and create, list, open, edit, complete and delete their own tasks. Each task gets a per-user sequential key such as `ZEN00001`. Keys are never reused.
+[![CI](https://github.com/radekzz/omnetic-assignment/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/radekzz/omnetic-assignment/actions/workflows/ci.yml)
 
-## Run locally
+Zentask is a personal task manager: a React frontend and a Symfony JSON API on PostgreSQL. Users register, sign in with a cookie session, and manage their own tasks. Every task gets a per-user sequential key such as `ZEN00001` that is never reused.
 
-With Docker Compose and Node.js 22.13+ installed, run these from the project root:
+**Quick links:** [Prerequisites](#prerequisites) · [Run it](#run-it) · [Commands](#commands) · [API docs](#api-documentation) · [Architecture](#architecture) · [Key decisions](#key-decisions) · [Specs](specs/) · [AI workflow evidence](#agentic-engineering)
+
+## Features
+
+- **Accounts.** Register, sign in and sign out. The session lives in an `HttpOnly` cookie and nothing is stored in `localStorage`. Every state-changing request carries a CSRF token. Sign-in and registration attempts are rate limited (`429` with `Retry-After`).
+- **Tasks.** Create, list, open, edit, complete or reopen, and delete. The list is split into to-do and completed sections, with a quick actions menu on each row. Deleting asks for confirmation.
+- **Sequential keys.** `ZEN00001`, `ZEN00002`, … per user, allocated in one database transaction. Keys stay unique under concurrent requests and are never reused after a delete.
+- **Isolation.** A user can only see or touch their own tasks. Someone else's task looks exactly like a missing one (`404`).
+- **Routing.** Deep links work (`/todos/:id`, `/todos/:id/edit`). Guards redirect to `/login` and back to the original page after sign-in. Unknown URLs show a not-found page.
+- **Responsive cache.** Completing a task is optimistic and rolls back on failure. The RTK Query cache is cleared whenever the signed-in user changes.
+- **Prototype look.** The UI matches [prototype/index.html](prototype/index.html), checked by computed-style tests and pixel baselines.
+
+## Prerequisites
+
+| Tool                          | Version                      | Used for                                                                  |
+| ----------------------------- | ---------------------------- | ------------------------------------------------------------------------- |
+| Docker with Docker Compose v2 | recent Docker Desktop/Engine | API (PHP 8.4, Symfony 7.4) and PostgreSQL 17, backend tests, visual tests |
+| Node.js and npm               | Node 22.13 or newer          | Frontend dev server, Jest, Playwright, API tooling                        |
+| Free local ports              | `5173`, `8080`               | Vite dev server and API (the API binds to `127.0.0.1` only)               |
+| Chromium for Playwright       | optional                     | E2E and contract tests: `npx playwright install chromium`                 |
+
+You do not need PHP, Composer or PostgreSQL on the host. Everything backend-related runs in containers.
+
+## Run it
+
+From the project root:
 
 ```sh
-docker compose up --build -d   # API on 127.0.0.1:8080 + PostgreSQL, migrations run on start
-npm install
-npm start                      # http://localhost:5173, Vite forwards /api to :8080
+docker compose up --build -d --wait   # API on 127.0.0.1:8080 + PostgreSQL; migrations run on start
+npm ci
+npm start                              # http://localhost:5173 (Vite forwards /api to :8080)
 ```
 
-| What             | Where                                                                                 |
-| ---------------- | ------------------------------------------------------------------------------------- |
-| App              | http://localhost:5173 (routes `/login`, `/register`, `/todos`, `/todos/:id`, ...)     |
-| OpenAPI contract | [openapi.yaml](./openapi.yaml), also served at http://localhost:8080/api/openapi.yaml |
-| Swagger UI       | http://localhost:5173/api/docs or http://localhost:8080/api/docs                      |
-| Static API docs  | `npm run api:docs` writes `docs/api/index.html` (Redoc)                               |
+Open http://localhost:5173 and register an account.
 
-Swagger UI's "Try it out" works for authenticated endpoints: it uses the session cookie of the same origin and fetches a CSRF token for every state-changing request. Call `register` or `login` first.
+Measured on a fresh clone (2026-12-11, Apple Silicon, base Docker images already pulled): `npm ci` took 7 s with an empty npm cache, building the API image with `--no-cache` took 40 s, and `up --wait` on an empty database took 5 s. With warm caches the two setup commands took 14 s together.
+
+Stop everything with `docker compose down`. Add `-v` to also delete the database.
+
+## Commands
+
+| Command                                                                      | What it does                                                                                        |
+| ---------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `npm start`                                                                  | Vite dev server on :5173                                                                            |
+| `npm run build`                                                              | Type check and production build                                                                     |
+| `npm test`                                                                   | Jest + React Testing Library: routing, cache, CSRF, optimistic updates, forms                       |
+| `npm run lint` · `npm run format:check` · `npm run typecheck`                | ESLint, Prettier, TypeScript                                                                        |
+| `npm run api:lint`                                                           | Redocly lint of `openapi.yaml`                                                                      |
+| `npm run api:generate`                                                       | Regenerate the RTK Query client in `src/api/generated/` from `openapi.yaml`                         |
+| `npm run api:check`                                                          | Regenerate and fail if the committed client is stale                                                |
+| `npm run api:docs`                                                           | Build static Redoc docs into `docs/api/index.html` (not committed)                                  |
+| `npm run api:contract:test`                                                  | Send real HTTP requests to the running API and validate every response against `openapi.yaml`       |
+| `npm run test:e2e`                                                           | Playwright browser journeys on desktop and mobile (Pixel 7), plus prototype parity                  |
+| `npm run test:visual`                                                        | Pixel comparison of 9 screens × 2 viewports inside the pinned Playwright Docker image               |
+| `npm run test:visual:update`                                                 | Re-record the pixel baselines (look at every changed image before committing it)                    |
+| `docker compose --profile test run --rm api-test vendor/bin/phpunit`         | Backend unit and functional tests on a real PostgreSQL database (`zentask_test`), incl. concurrency |
+| `docker compose --profile test run --rm api-test vendor/bin/phpstan analyse` | PHPStan at level max                                                                                |
+| `npm run agent:loop -- --task <file>`                                        | Worker → checks → independent reviewer loop, see [docs/ai-workflow.md](docs/ai-workflow.md)         |
+
+Playwright tests need the Compose stack running. They start Vite themselves and create uniquely named accounts, so they can run against a database that already has data. [testing.md](testing.md) explains what each suite proves.
+
+CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs all of the above except the agent loop on every push, in four jobs: frontend, backend, e2e and visual. The visual job fails if baselines are missing.
 
 ### Configuration
+
+Set these in the shell before `docker compose up`:
 
 | Variable                             | Default                   | Effect                                                                                       |
 | ------------------------------------ | ------------------------- | -------------------------------------------------------------------------------------------- |
@@ -30,50 +78,42 @@ Swagger UI's "Try it out" works for authenticated endpoints: it uses the session
 | `AUTH_IP_RATE_LIMIT`                 | `100` (`1000` in Compose) | Sign-in and registration attempts per client IP per 15 minutes.                              |
 | `TRUSTED_PROXIES`                    | empty                     | Reverse proxy addresses whose `X-Forwarded-For` is trusted. Use the proxy's own address.     |
 
-Set them in the shell before `docker compose up`.
+## API documentation
 
-## Tests and checks
+| What                 | Where                                                                               |
+| -------------------- | ----------------------------------------------------------------------------------- |
+| OpenAPI 3.1 contract | [openapi.yaml](openapi.yaml), also served at http://localhost:8080/api/openapi.yaml |
+| Swagger UI           | http://localhost:5173/api/docs or http://localhost:8080/api/docs                    |
+| Static docs (Redoc)  | `npm run api:docs`, then open `docs/api/index.html`                                 |
 
-```sh
-npm test                       # Jest + React Testing Library (routing, cache, CSRF, optimistic updates)
-npm run lint && npm run format:check && npm run typecheck
-npm run build
+"Try it out" in Swagger UI works for signed-in endpoints: it uses the same-origin session cookie and fetches a CSRF token before each state-changing request. Call `register` or `login` first.
 
-npm run api:lint               # Redocly lint of openapi.yaml
-npm run api:check              # regenerates the API client and fails if the committed one differs
+### Changing the API
 
-# Backend (real PostgreSQL in the Compose network, database zentask_test)
-docker compose --profile test run --rm api-test vendor/bin/phpunit
-docker compose --profile test run --rm api-test vendor/bin/phpstan analyse
+`openapi.yaml` is the only API description. The client in `src/api/generated/` is generated from it and committed. Never edit generated files.
 
-# Against the running Compose stack (Playwright starts Vite when needed)
-npx playwright install chromium
-npm run api:contract:test      # real HTTP responses validated against openapi.yaml
-npm run test:e2e               # browser journeys on desktop and mobile viewports
-npm run test:visual            # pixel comparisons inside the pinned Playwright Docker image
+1. Describe the endpoint in `openapi.yaml`: path, unique `operationId`, tag, named schemas, shared error responses, and `security` (`sessionCookie`, plus `csrfToken` for mutations). Run `npm run api:lint`.
+2. Run `npm run api:generate`.
+3. Backend: a DTO in `backend/src/Dto/`, an owner-scoped parametrized query in `backend/src/Repository/`, rules and transactions in `backend/src/Service/`, a thin action in `backend/src/Controller/`. CSRF and authentication apply automatically; declare an `AuthenticatedUser $user` argument for signed-in routes.
+4. Cache tags or optimistic updates go in [src/api/zentaskApi.ts](src/api/zentaskApi.ts).
+5. Add PHPUnit coverage and a scenario in `e2e/contract/api.contract.spec.ts`. The contract suite fails when a documented operation is never exercised.
+
+The [zentask-api-contract](.agents/skills/zentask-api-contract/SKILL.md) skill walks an agent through the same steps. CI fails when the spec does not lint, the generated client is stale, or a real response does not match the spec.
+
+## Architecture
+
 ```
-
-Playwright creates uniquely named accounts. `e2e/prototype-parity.spec.ts` checks the visual match on every run. Pixel baselines for `e2e/visual` are recorded on Linux inside `mcr.microsoft.com/playwright` (font rendering differs between operating systems) and belong in `e2e/visual/__screenshots__`.
-
-**Baselines are not committed yet.** Recording them locally failed: the Docker Desktop disk had too little space for the image. Until they exist, CI skips the visual job with a warning. To bootstrap them on the CI architecture, run the CI workflow manually with `update_visual_baselines` checked, download the `visual-baselines` artifact into `e2e/visual/__screenshots__/`, and commit it. Locally, `npm run test:visual:update` records them for your CPU architecture.
-
-`e2e/prototype-parity.spec.ts` compares computed styles of the app with the original design in [prototype/index.html](./prototype/index.html).
-
-## Change the API
-
-[openapi.yaml](./openapi.yaml) is the only API description. The frontend client in `src/api/generated/` is generated from it and committed. Never edit generated files.
-
-To add or change an endpoint:
-
-1. Describe it in `openapi.yaml`: path, unique `operationId`, tag, named request and response schemas, error responses (`$ref` the shared ones), and `security` (`sessionCookie`, plus `csrfToken` for mutations). Run `npm run api:lint`.
-2. Run `npm run api:generate`. It updates the types, endpoints and hooks in `src/api/generated/zentaskApi.ts`.
-3. Implement the backend: a DTO in `backend/src/Dto/` for the request body, a repository method with an owner-scoped, parametrized query, a service method for business rules and transactions, and a thin controller action in `backend/src/Controller/`. CSRF and authentication apply automatically: declare an `AuthenticatedUser $user` argument for signed-in routes.
-4. If the new endpoint affects caching, add `providesTags`, `invalidatesTags` or an optimistic update in [src/api/zentaskApi.ts](./src/api/zentaskApi.ts) and export its hook there.
-5. Add PHPUnit coverage and a contract scenario in `e2e/contract/api.contract.spec.ts`. The contract suite fails when a documented operation is never exercised.
-
-CI fails when the spec does not lint, the generated client is stale, or a real response does not match the spec.
-
-## Where the code lives
+Browser ── React 19 + React Router 7 + Chakra UI v3
+   │        └─ one RTK Query API (src/api): generated endpoints, cache tags, CSRF-aware base query
+   │  /api (Vite proxy in dev)
+   ▼
+Symfony 7.4 micro-kernel (PHP 8.4)
+   ├─ event subscribers: CSRF check, security headers, JSON error rendering
+   ├─ Controller → Dto (validation) → Service (rules, transactions) → Repository (PDO, owner-scoped SQL)
+   └─ Security: session auth, AuthenticatedUser resolver, rate limiter
+   ▼
+PostgreSQL 17 (users, todos, per-user key counter; SQL migrations in backend/migrations)
+```
 
 | Path                                                       | Responsibility                                                                  |
 | ---------------------------------------------------------- | ------------------------------------------------------------------------------- |
@@ -86,8 +126,36 @@ CI fails when the spec does not lint, the generated client is stale, or a real r
 | `backend/migrations/`                                      | Ordered SQL migrations                                                          |
 | `backend/tests/`, `src/**/*.test.ts(x)`, `e2e/`            | PHPUnit, Jest, Playwright                                                       |
 
-See [architecture.md](architecture.md) for the request flow, authentication, transactions and tradeoffs, and [docs/adr/](docs/adr/) for the decisions.
+[architecture.md](architecture.md) describes the request flow, authentication, CSRF lifecycle, transactions and tradeoffs.
+
+## Key decisions
+
+| Decision                                                                                                                     | Record                                                    |
+| ---------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| Keys come from a per-user counter row locked with `SELECT … FOR UPDATE` in the same transaction as the insert. No sequences. | [ADR 0001](docs/adr/0001-task-persistence-and-keys.md)    |
+| Agent roles, independent review and honest evidence                                                                          | [ADR 0002](docs/adr/0002-agent-workflow.md)               |
+| RTK Query for all server state, React Router with guards, cache reset on identity change, optimistic completion only         | [ADR 0003](docs/adr/0003-frontend-state-and-routing.md)   |
+| `openapi.yaml` is the single contract. The client is generated and committed. Contract tests validate real responses.        | [ADR 0004](docs/adr/0004-openapi-contract-and-codegen.md) |
+| Layered backend on plain PDO, central CSRF and auth, rate limiting with an accepted lockout risk                             | [ADR 0005](docs/adr/0005-backend-layers-and-security.md)  |
+
+## Specs and traceability
+
+[specs/](specs/) holds requirement specs for authentication, task management, task keys, the API contract and security. Each has acceptance criteria, invariants and edge cases, and links to the code and tests. They were written after the implementation, on 2026-12-11, and are the baseline for future changes. [specs/traceability.md](specs/traceability.md) maps every requirement of the original assignment to its implementation, tests and status.
 
 ## Agentic engineering
 
-The work is split into implementation, independent review and QA roles. See the [workflow and audit log](docs/ai-workflow.md), the [evaluation prompts](docs/ai-evals.md), and [AGENTS.md](AGENTS.md).
+| What                                                                                    | Where                                                                                      |
+| --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| Rules for agents: conventions, roles, independent review process, Definition of Done    | [AGENTS.md](AGENTS.md) (Claude Code reads it through [CLAUDE.md](CLAUDE.md))               |
+| Role profiles: implementer, read-only reviewer, QA                                      | [.claude/agents/](.claude/agents/) (Claude Code), [.codex/agents/](.codex/agents/) (Codex) |
+| Skills: implement, verify, security review, API contract, UI parity                     | [.agents/skills/](.agents/skills/), linked into `.claude/skills/`                          |
+| Worker → tester → reviewer loop                                                         | [scripts/agent-loop.mjs](scripts/agent-loop.mjs) (`npm run agent:loop`)                    |
+| Workflow, audit log of agent runs, orchestration checks with exact commands and results | [docs/ai-workflow.md](docs/ai-workflow.md)                                                 |
+| Eval scenarios, rubric and recorded runs                                                | [docs/ai-evals.md](docs/ai-evals.md), [docs/evals/](docs/evals/)                           |
+| Optional MCP servers (Playwright, Context7), opt-in only                                | [docs/mcp/](docs/mcp/)                                                                     |
+
+## Known limitations
+
+- Rate limiter state and sessions live on a single API instance. Running several instances would need a shared store.
+- Login throttling per username and IP lets someone briefly lock a user out from one IP. ADR 0005 accepts this risk.
+- Pixel baselines are rendered on Linux. Run `npm run test:visual` (Docker) instead of comparing on macOS or Windows directly.

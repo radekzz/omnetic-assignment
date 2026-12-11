@@ -14,6 +14,6 @@
 - **Jest** renders the real route table with a fresh store from `makeStore()`. A fake HTTP backend (`src/test/fakeBackend.ts`) replaces only `fetch`, and it can hold or fail individual requests to test loading, rollback and race conditions.
 - **PHPUnit** functional tests use Symfony's KernelBrowser with a random client IP per test, so rate-limit buckets stay isolated. The bootstrap refuses any database whose name does not end in `_test`.
 - **Playwright** projects: `contract` (no browser), `desktop`, `mobile`, and `visual-*` (only with `PLAYWRIGHT_VISUAL=1`, set by `scripts/test-visual.sh`). Every test registers unique accounts.
-- **Visual baselines** are not committed yet. See the README.
+- **Visual baselines** for Linux (desktop and mobile, 9 screens each) are committed in `e2e/visual/__screenshots__/`. CI fails if they are missing. Run `npm run test:visual` locally; it uses the same Playwright Docker image as CI.
 
 Details of what each layer proves are in [architecture.md](architecture.md#testing).
