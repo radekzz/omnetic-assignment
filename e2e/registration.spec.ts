@@ -1,7 +1,11 @@
 import {randomUUID} from 'node:crypto';
 import {expect, test} from '@playwright/test';
 
-test('registers, restores the session and prevents duplicate accounts', async ({page, browser}) => {
+test('registers, restores the session and prevents duplicate accounts', async ({
+  page,
+  browser,
+  hasTouch,
+}) => {
   const username = `e2e-${randomUUID()}`;
   const password = 'example-password';
   await page.goto('/');
@@ -41,8 +45,11 @@ test('registers, restores the session and prevents duplicate accounts', async ({
   const logout = page.getByRole('button', {name: 'Log out'});
   await expect(logout).toBeVisible();
   await expect(logout).toHaveCSS('border-radius', '16px');
-  await logout.hover();
-  await expect(logout).toHaveCSS('background-color', 'rgb(230, 232, 239)');
+  // Touch devices (the `mobile` project) have no hover state, so only check it with a mouse.
+  if (!hasTouch) {
+    await logout.hover();
+    await expect(logout).toHaveCSS('background-color', 'rgb(230, 232, 239)');
+  }
   await logout.click();
   await expect(page.getByRole('heading', {name: 'It’s good to have you back!'})).toBeVisible();
   await page.reload();
