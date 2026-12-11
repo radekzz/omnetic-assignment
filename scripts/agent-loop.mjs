@@ -45,6 +45,10 @@ if (!args.task) {
 const task = readFileSync(args.task, 'utf8');
 const checks = args.checks?.length ? args.checks : DEFAULT_CHECKS;
 const maxIterations = Number(args['max-iterations']);
+if (!Number.isInteger(maxIterations) || maxIterations < 1) {
+  console.error('--max-iterations must be a whole number of at least 1.');
+  process.exit(2);
+}
 const runDir = join('.agent-loop', new Date().toISOString().replace(/[:.]/g, '-'));
 mkdirSync(runDir, {recursive: true});
 
@@ -119,7 +123,11 @@ for (let iteration = 1; iteration <= maxIterations; iteration += 1) {
       'Write',
       'Bash(npm run:*)',
       'Bash(npm test:*)',
-      'Bash(npx:*)',
+      'Bash(npx eslint:*)',
+      'Bash(npx prettier:*)',
+      'Bash(npx tsc:*)',
+      'Bash(npx jest:*)',
+      'Bash(npx playwright test:*)',
       'Bash(git diff:*)',
       'Bash(git status:*)',
     ],
@@ -137,8 +145,19 @@ for (let iteration = 1; iteration <= maxIterations; iteration += 1) {
   const failing = results.filter((result) => result.status !== 0);
 
   console.log(`--- Iteration ${iteration}: reviewer`);
-  const diff = sh('git diff HEAD').output;
   const untracked = sh('git ls-files --others --exclude-standard').output.trim();
+  // New files are part of the change: include their content, not just their names.
+  // -z keeps names with non-ASCII characters or quotes unescaped.
+  const newFiles = sh('git ls-files -z --others --exclude-standard')
+    .output.split('\0')
+    .filter(Boolean)
+    .map((file) => sh(`git diff --no-index -- /dev/null '${file.replace(/'/g, "'\\''")}'`).output);
+  const fullDiff = [sh('git diff HEAD').output, ...newFiles].join('\n');
+  const diffLimit = 200_000;
+  const diff =
+    fullDiff.length > diffLimit
+      ? `${fullDiff.slice(0, diffLimit)}\n(diff truncated: ${fullDiff.length - diffLimit} characters omitted; read the changed files directly)`
+      : fullDiff;
   const reviewPrompt = [
     'Review this uncommitted change independently against the task and AGENTS.md.',
     'You may read any file. Report findings as BLOCKER/MAJOR/MINOR/NIT with file:line and a fix.',
@@ -147,7 +166,7 @@ for (let iteration = 1; iteration <= maxIterations; iteration += 1) {
     `\n## Task\n\n${task}`,
     `\n## Check results (run by the loop, not by an agent)\n\n${results.map((r) => `- ${r.status === 0 ? 'PASS' : 'FAIL'} \`${r.command}\``).join('\n')}`,
     `\n## Untracked files\n\n${untracked || '(none)'}`,
-    `\n## Diff\n\n\`\`\`diff\n${diff.slice(0, 200_000)}\n\`\`\``,
+    `\n## Diff (tracked changes and new files)\n\n\`\`\`diff\n${diff}\n\`\`\``,
   ].join('\n');
   const reviewCall = runAgent(
     'zentask-reviewer',
@@ -158,7 +177,11 @@ for (let iteration = 1; iteration <= maxIterations; iteration += 1) {
   if (stopOnAgentFailure(iteration, 'reviewer', reviewCall)) break;
   const review = reviewCall.text;
   writeFileSync(join(dir, 'review.md'), review);
-  const verdict = /VERDICT:\s*approve\b/i.test(review) ? 'approve' : 'request-changes';
+  // Only the last non-empty line counts, so a verdict quoted inside the review is ignored.
+  const lastLine = review.trim().split('\n').pop() ?? '';
+  const verdict = /^`?VERDICT:\s*approve`?\s*$/i.test(lastLine.trim())
+    ? 'approve'
+    : 'request-changes';
   console.log(`Reviewer verdict: ${args['dry-run'] ? 'skipped (dry run)' : verdict}`);
 
   summary.iterations.push({
