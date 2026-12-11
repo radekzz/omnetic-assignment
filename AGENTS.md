@@ -44,6 +44,11 @@ Match the cost of verification to the risk of the change. Everyday work should s
 
 When unsure, pick the higher tier. Give the reviewer the diff and the touched files, not the whole repository.
 
+Models, unless the user asks for a different one:
+
+- Running tests and checks needs no model: call the npm and Docker commands directly. When an agent runs or evaluates them (QA, verification), use the cheapest model. The `zentask-qa` profile is pinned to `haiku`; override with `--model` when the user asks.
+- Reviews of normal changes use `sonnet`; risky changes use `opus`. `npm run agent:loop` follows this through `--reviewer-model`.
+
 ## Independent review
 
 The Zero Review skill that earlier versions of this file required is not available in this environment. It is replaced by this process; do not claim Zero Review was used.
