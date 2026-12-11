@@ -55,3 +55,4 @@ playwright-report/
 # Generated API documentation (npm run api:docs)
 docs/api/
 .agent-loop/
+.playwright-mcp/

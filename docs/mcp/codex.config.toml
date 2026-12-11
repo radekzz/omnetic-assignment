@@ -1,0 +1,7 @@
+# Opt-in snippet for ~/.codex/config.toml (Codex does not read it from this repo).
+[mcp_servers.playwright]
+command = "npx"
+args = ["--yes", "@playwright/mcp@0.0.87", "--headless", "--isolated"]
+
+[mcp_servers.context7]
+url = "https://mcp.context7.com/mcp"
