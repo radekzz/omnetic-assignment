@@ -94,7 +94,9 @@ export const zentaskApi = generatedApi.enhanceEndpoints({
           const {data} = await queryFulfilled;
           // Write the server version into each cache that holds settled data. A cache with no
           // data or a request still in flight (which may answer with the pre-update state) is
-          // invalidated instead, so it refetches once that request settles.
+          // invalidated instead, so it refetches once that request settles. In selector results
+          // `isLoading` means `status === 'pending'`, so it is true for refetches too (unlike the
+          // hook flag of the same name).
           const stale: {type: 'Todo'; id: string}[] = [];
           const list = endpoints.listTodos.select()(getState());
           if (list.data && !list.isLoading) dispatch(patchListItem(data));

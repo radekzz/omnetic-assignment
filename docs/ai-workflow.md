@@ -35,7 +35,7 @@ Every prompt, response, check output and verdict is written to `.agent-loop/<tim
 
 ## Orchestration checks (2026-12-11)
 
-Run from the repository root at `882bf26`–`0d542b2`. Evidence files stayed outside the repository.
+Run from the repository root at revisions `882bf26` to `2a628b8`. Evidence files stayed outside the repository.
 
 | Check                              | Command                                                                                                                                           | Result                                                                                                                                                                                                                                                   |
 | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -66,13 +66,36 @@ Outcome: `escalate: not approved within the iteration limit`, exit 1. All prompt
 
 3. **Lead decision on the escalation.** The remaining major came from the lead's own concurrent work, not from the change, so it was resolved the way the reviewer proposed: separate commits. Iteration 3 was never reviewed and grew the scope, so the lead restored the exact tracked diff the iteration-2 reviewer saw (taken from `iteration-2/review.prompt.md`; the runtime test file was unchanged since then) and dropped the iteration-3 additions. The lead fixed two iteration-2 minors (an overstated coverage sentence in the spec, a too-broad `.prettierignore` entry) and accepted one: there is no automated test that the lint rules themselves still fire.
 4. **QA by the lead.** lint, format, typecheck pass; Jest 7 suites, 69 tests. A probe file with `localStorage`, `window.sessionStorage` and `document.cookie` produced 3 `AUTH-8` lint errors. Injecting `sessionStorage.setItem` into `src/auth/session.ts` made the new runtime test fail; the file was restored.
-5. **Result.** Commit `4a666cb`. The final independent review of the whole revision is recorded below.
+5. **Result.** Commit `4a666cb`. The final independent review of the whole revision is recorded in [Final independent review](#final-independent-review-bf2edb6).
 
 What the run taught, and what was changed because of it:
 
 - A spend-limit message came back as the worker's "answer" and the loop carried on. `scripts/agent-loop.mjs` now stops with `escalate: the worker call failed` when the client reports an error (checked with a fake `claude` that returns `is_error`).
 - Running the loop in a working tree that holds other uncommitted work makes the reviewer, correctly, flag scope. Run it on a clean tree or in a separate worktree.
 - Each fix iteration tended to add more code. The iteration limit and the human decision at escalation are what kept the change small.
+
+## Final independent review (`bf2edb6`)
+
+A fresh read-only reviewer subagent (Claude Code, `reviewer` agent type) reviewed the whole revision with the assignment summary, AGENTS.md and the focus areas, but not the lead's conclusions. It ran: lint, typecheck, format, Jest (7 suites, 69 tests), `api:lint`, `api:check`, PHPUnit (99 tests, 3121 assertions), PHPStan, the contract suite (11 passed), desktop and mobile Playwright (11 passed, 2 skipped), and an ESLint stdin probe for `AUTH-8`. It did not run `test:visual`, `build` or a fresh-clone start.
+
+Verdict: request-changes, with 1 major, 7 minor and 6 nits. How each was handled:
+
+| Finding                                                                                                                                                              | Handling                                                                                                                                                                                             |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Major: this file pointed to a final review record that did not exist                                                                                                 | This section.                                                                                                                                                                                        |
+| Agent loop sent only the names of new files to the reviewer                                                                                                          | Fixed: new files are included as diffs (names read with `git ls-files -z`; the script assumes a POSIX shell). Checked with a fake `claude`: the content of a new file appears in `review.prompt.md`. |
+| A verdict quoted inside the review text counted as approval                                                                                                          | Fixed: only the last non-empty line counts. Checked with a fake reviewer that quotes `VERDICT: approve` and ends with `request-changes`: outcome escalate. A plain trailing `approve` is accepted.   |
+| Worker allowed any `npx` command                                                                                                                                     | Narrowed to `npx eslint`, `prettier`, `tsc`, `jest` and `playwright test`.                                                                                                                           |
+| `--max-iterations 0` or a non-number gave a misleading outcome                                                                                                       | Fixed: exits 2 with a message.                                                                                                                                                                       |
+| Diff silently cut at 200,000 characters                                                                                                                              | Fixed: a truncation marker tells the reviewer to read the files.                                                                                                                                     |
+| Optimistic update "only detects the first load, not a refetch" (`src/api/zentaskApi.ts`)                                                                             | Not a defect: in RTK Query selector results `isLoading` is `status === 'pending'` (`@reduxjs/toolkit/src/query/core/apiState.ts`), which includes refetches. A comment now says so.                  |
+| Eval records did not say which model answered each case                                                                                                              | Fixed in [evals/README.md](evals/README.md): the main model was `claude-opus-5[1m]` in all four runs.                                                                                                |
+| Nits: malformed table in traceability, CI trigger wording in README, revision range and a historical `api:check` row here, template `repository.url` in package.json | Fixed.                                                                                                                                                                                               |
+| Nit: `.claude/skills` symlinks become text files on Windows without `core.symlinks`                                                                                  | Accepted; Codex reads `.agents/skills` directly.                                                                                                                                                     |
+
+After the fixes the lead ran, against the running Compose stack: lint, format, typecheck, build, `api:lint` and `api:check` pass; Jest 7 suites, 69 tests; PHPUnit 99 tests, 3121 assertions; PHPStan no errors; Playwright contract, desktop and mobile 22 passed, 2 skipped. The pixel comparison runs in CI.
+
+A second fresh read-only reviewer checked the fixes (including fake-`claude` runs of the loop and the RTK Query source) and approved, with one minor (new files with non-ASCII names were not read; fixed with `git ls-files -z` and rechecked) and two nits (an unverifiable cost figure, removed; POSIX-shell assumption, noted).
 
 ## Independent review instead of Zero Review
 
@@ -118,7 +141,7 @@ Run on the final working tree against a rebuilt Compose stack (macOS arm64 host,
 | `npm run api:lint`, `lint`, `format:check`, `typecheck`, `build`, `api:docs`                     | pass                                                                                                           |
 | `npm test -- --ci`                                                                               | 6 suites, 67 tests pass                                                                                        |
 | `npm run api:generate` twice                                                                     | byte-identical output                                                                                          |
-| `npm run api:check`                                                                              | not passing until the generated client is committed (by design)                                                |
+| `npm run api:check`                                                                              | not passing at that time, until the generated client was committed (by design); passes now                     |
 | PHPStan level max (`docker compose --profile test run --rm api-test vendor/bin/phpstan analyse`) | no errors                                                                                                      |
 | PHPUnit on PostgreSQL                                                                            | 99 tests, 3121 assertions, OK                                                                                  |
 | `npm run api:contract:test`                                                                      | 11 passed                                                                                                      |

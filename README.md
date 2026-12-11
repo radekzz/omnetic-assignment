@@ -65,7 +65,7 @@ Stop everything with `docker compose down`. Add `-v` to also delete the database
 
 Playwright tests need the Compose stack running. They start Vite themselves and create uniquely named accounts, so they can run against a database that already has data. [testing.md](testing.md) explains what each suite proves.
 
-CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs all of the above except the agent loop on every push, in four jobs: frontend, backend, e2e and visual. The visual job fails if baselines are missing.
+CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs on pushes to `master` and on pull requests, in four jobs: frontend, backend, e2e and visual. It runs every check above except `test:visual:update` and the agent loop. The visual job fails if baselines are missing; new baselines are recorded only through a manual run with `update_visual_baselines`.
 
 ### Configuration
 
