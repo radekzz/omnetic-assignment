@@ -7,4 +7,4 @@ Read the relevant boundaries in [architecture.md](../../../architecture.md), the
 
 Report actionable findings with severity, path and line, affected invariant, and the acceptance check that would confirm a fix. Use source inspection and existing local regression coverage. Keep the review read-only and avoid credential or user data exposure.
 
-This is a focused security pass. Follow the separate Zero Review requirement in [AGENTS.md](../../../AGENTS.md).
+This is a focused security pass. It runs as part of the independent review process in [AGENTS.md](../../../AGENTS.md).
