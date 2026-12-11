@@ -1,6 +1,91 @@
 # Zentask architecture
 
+This document describes every part of Zentask and how the parts connect: the overview graph, the repository layout, the frontend, the API and its endpoints, the database, one request end to end, the supporting tooling, and the tradeoffs.
+
 Zentask is a React 19 + Chakra UI client backed by a Symfony 7.4 JSON API and PostgreSQL 17. The API contract in [openapi.yaml](openapi.yaml) connects them: the frontend client is generated from it, the backend serves it to Swagger UI, and contract tests check real responses against it.
+
+## At a glance
+
+```mermaid
+flowchart LR
+  subgraph Browser["Browser: React 19 SPA (src/)"]
+    UI["Screens and components<br/>src/auth, src/tasks, src/routes"]
+    Hooks["Generated RTK Query hooks<br/>src/api/generated"]
+    Cache["RTK Query cache + tags<br/>src/api/zentaskApi.ts"]
+    Base["Base query: CSRF token, retry, 401 handling<br/>src/api/baseApi.ts"]
+    UI --> Hooks --> Cache --> Base
+  end
+
+  Base -- "fetch /api/*<br/>cookie zentask_session<br/>header X-CSRF-Token" --> Proxy["Vite dev server :5173<br/>proxies /api"]
+  Proxy --> Kernel
+
+  subgraph API["Symfony 7.4 API on PHP 8.4 :8080 (backend/)"]
+    Kernel["Kernel event subscribers<br/>CsrfSubscriber, SecurityHeaders,<br/>ApiExceptionSubscriber"]
+    Ctrl["Controllers<br/>Auth, Todo, Docs"]
+    Dto["DTOs: validation"]
+    Svc["Services: rules, transactions<br/>AccountService, TodoService"]
+    Repo["Repositories: SQL via PDO<br/>UserRepository, TodoRepository"]
+    Sec["Security: SessionAuth,<br/>AuthenticatedUserResolver, AuthThrottle"]
+    Kernel --> Ctrl --> Dto
+    Ctrl --> Svc --> Repo
+    Ctrl -.-> Sec
+  end
+
+  Repo -- "parametrized SQL,<br/>one transaction per create" --> DB[("PostgreSQL 17<br/>users, todos")]
+
+  Spec["openapi.yaml<br/>single API contract"]
+  Spec -. "npm run api:generate" .-> Hooks
+  Spec -. "served at /api/openapi.yaml,<br/>Swagger UI at /api/docs" .-> Ctrl
+  Spec -. "contract tests validate<br/>real responses" .-> Tests["e2e/contract"]
+```
+
+Solid arrows are runtime calls. Dotted arrows are build-time or test-time links to the contract.
+
+## Repository layout
+
+```text
+.
+├── src/                      React frontend
+│   ├── index.tsx, App.tsx    Entry point (Redux, Chakra, router providers) and the app shell
+│   ├── routes/               Route table, RequireAuth/PublicOnly guards, NotFound, safe redirects
+│   ├── api/                  RTK Query: baseApi.ts (CSRF, errors), zentaskApi.ts (cache rules),
+│   │   └── generated/        client generated from openapi.yaml (never edited by hand)
+│   ├── app/                  Typed Redux store and hooks
+│   ├── auth/                 Sign-in/registration form and the session hook
+│   ├── tasks/
+│   │   ├── screens/          TaskScreen (/todos layout), TaskList, NewTask, TaskDetail (detail + edit)
+│   │   └── components/       TaskRow, TaskForm, TaskCompletionButton, TaskDeleteButton
+│   ├── theme/                Design tokens and shared style props from the prototype
+│   ├── utils/                formatDate (with its Jest test)
+│   ├── assets/               Logo, icons, empty-state illustration
+│   └── test/                 Jest helpers: fake HTTP backend, renderApp, user actions
+├── backend/                  Symfony API
+│   ├── public/index.php      Front controller
+│   ├── src/
+│   │   ├── Kernel.php, Database.php   Micro-kernel and the PDO factory (one connection per request)
+│   │   ├── Controller/       AuthController, TodoController, DocsController (Swagger UI)
+│   │   ├── Dto/              Request validation (Create/UpdateTodoRequest, Login/RegisterRequest)
+│   │   ├── Service/          AccountService, TodoService (key allocation), TodoKeyFormat
+│   │   ├── Repository/       UserRepository, TodoRepository: all SQL
+│   │   ├── Model/            Todo value object
+│   │   ├── Security/         CSRF, session sign-in/out, current-user resolver, rate limiting
+│   │   └── Http/             Error type, JSON body parsing, error rendering, security headers
+│   ├── migrations/           001 users, 002 todos, 003 case-insensitive usernames
+│   ├── migrate.php           Applies migrations when the container starts
+│   ├── config/               Services, routes, framework (session cookie) settings
+│   ├── resources/docs/       Swagger UI page and its CSRF-aware init script
+│   └── tests/                PHPUnit: Unit, Service (concurrency), Functional (HTTP)
+├── openapi.yaml              The API contract (OpenAPI 3.1)
+├── e2e/                      Playwright: journeys, isolation, contract/, visual/, prototype parity
+├── prototype/index.html      The original design the UI must match
+├── specs/                    Requirement specs and the assignment traceability matrix
+├── docs/                     ADRs, AI workflow, eval records, optional MCP configs
+├── scripts/                  API codegen and staleness check, visual tests in Docker, agent loop
+├── tools/score-ai-eval.mjs   Validates graded eval reports
+├── compose.yaml              PostgreSQL, API, and the api-test profile for PHPUnit
+├── .github/workflows/ci.yml  CI: frontend, backend, e2e and visual jobs
+└── AGENTS.md, CLAUDE.md, .agents/, .claude/, .codex/   Agent rules, role profiles and skills
+```
 
 ## Request path
 
@@ -71,6 +156,72 @@ On the server, [CsrfSubscriber](backend/src/Security/CsrfSubscriber.php) compare
 
 Errors share one shape. `code` is one of the values of `ErrorCode` in the spec, and validation failures (`422`) add an `errors` map per field. Unexpected exceptions are logged and returned as `500 internal_error` without details.
 
+### API endpoints
+
+| Method and path                                            | Controller action | Auth           | What it does                                               |
+| ---------------------------------------------------------- | ----------------- | -------------- | ---------------------------------------------------------- |
+| `GET /api/auth/csrf`                                       | `AuthController`  | none           | Starts a session if needed and returns its CSRF token      |
+| `GET /api/auth/me`                                         | `AuthController`  | session        | Returns the signed-in user or `401`                        |
+| `POST /api/auth/register`                                  | `AuthController`  | CSRF           | Creates an account and signs it in (rate limited per IP)   |
+| `POST /api/auth/login`                                     | `AuthController`  | CSRF           | Signs in (rate limited per username + IP and per IP)       |
+| `POST /api/auth/logout`                                    | `AuthController`  | CSRF           | Invalidates the session                                    |
+| `GET /api/todos`                                           | `TodoController`  | session        | Lists the user's tasks in key order                        |
+| `POST /api/todos`                                          | `TodoController`  | session + CSRF | Creates a task and allocates its key                       |
+| `GET /api/todos/{id}`                                      | `TodoController`  | session        | Returns one task, `404` if it is missing or someone else's |
+| `PATCH /api/todos/{id}`                                    | `TodoController`  | session + CSRF | Changes title, description and/or completion               |
+| `DELETE /api/todos/{id}`                                   | `TodoController`  | session + CSRF | Deletes a task; its key is not reused                      |
+| `GET /api/openapi.yaml`, `/api/docs`, `/api/docs/assets/*` | `DocsController`  | none           | Serves the contract and Swagger UI                         |
+
+### Database schema
+
+```mermaid
+erDiagram
+  users ||--o{ todos : owns
+  users {
+    uuid id PK "generated by the INSERT in UserRepository"
+    varchar username "max 40 chars, unique, case-insensitive (migration 003)"
+    text password_hash
+    bigint last_todo_number "per-user key counter, default 0, CHECK >= 0, never decreases"
+  }
+  todos {
+    uuid id PK "gen_random_uuid()"
+    uuid user_id FK "ON DELETE CASCADE"
+    text todo_key "e.g. ZEN00001, unique per user"
+    bigint number "unique per user"
+    varchar title "max 200 chars"
+    text description
+    boolean completed
+  }
+```
+
+There are no sequences, triggers or auto-increment columns for keys: the counter in `users.last_todo_number` is the only source of task numbers.
+
+### One request end to end: creating a task
+
+```mermaid
+sequenceDiagram
+  participant UI as NewTask screen
+  participant RTK as RTK Query (baseApi)
+  participant API as Symfony API
+  participant DB as PostgreSQL
+
+  UI->>RTK: createTodo({title, description})
+  alt no CSRF token in memory yet
+    RTK->>API: GET /api/auth/csrf
+    API-->>RTK: {token}
+  end
+  RTK->>API: POST /api/todos + cookie + X-CSRF-Token
+  Note over API: CsrfSubscriber checks the token<br/>AuthenticatedUserResolver loads the user<br/>CreateTodoRequest validates the body
+  API->>DB: BEGIN
+  API->>DB: SELECT last_todo_number FROM users WHERE id = ? FOR UPDATE
+  API->>DB: UPDATE users SET last_todo_number = n
+  API->>DB: INSERT INTO todos (user_id, todo_key, number, ...)
+  API->>DB: COMMIT (ROLLBACK on any error)
+  API-->>RTK: 201 {id, key: "ZEN0000n", ...}
+  RTK->>RTK: invalidate Todo/LIST, list refetches
+  RTK-->>UI: success, navigate back to the list
+```
+
 ### Tasks and transactions
 
 The `users` table stores the identity, password hash and per-user `last_todo_number`. The `todos` table stores a UUID, owner, key, number, title, description and completion state, with unique `(user_id, number)` and `(user_id, todo_key)` constraints.
@@ -83,6 +234,20 @@ Creating a task releases the PHP session lock, then runs one transaction in [Tod
 4. Any exception rolls the transaction back, including the counter update.
 
 Deleting a task leaves the counter unchanged, so keys are never reused. A foreign, missing or malformed task ID returns `404`, so the API never reveals whether another user's task exists. See [ADR 0001](docs/adr/0001-task-persistence-and-keys.md).
+
+## Supporting parts
+
+| Part                                                                                                                                     | How it works                                                                                                                                                                                                                                                        |
+| ---------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [scripts/generate-api.mjs](scripts/generate-api.mjs)                                                                                     | Runs `@rtk-query/codegen-openapi` with [openapi-config.cjs](openapi-config.cjs), adds an "auto-generated" banner and formats the output. Same input, same bytes.                                                                                                    |
+| [scripts/check-generated.mjs](scripts/check-generated.mjs)                                                                               | Regenerates the client and fails if Git sees a difference (`npm run api:check`, run in CI).                                                                                                                                                                         |
+| [compose.yaml](compose.yaml)                                                                                                             | `db` (PostgreSQL with a healthcheck), `api` (built from [backend/Dockerfile](backend/Dockerfile), runs migrations then the PHP server on loopback :8080), `api-test` profile for PHPUnit on `zentask_test`.                                                         |
+| [e2e/](e2e/)                                                                                                                             | Playwright. `contract/` validates real HTTP responses against `openapi.yaml` with Ajv. The journey, task and registration specs drive the browser. `visual/` compares screenshots. `prototype-parity.spec.ts` compares computed styles with `prototype/index.html`. |
+| [scripts/test-visual.mjs](scripts/test-visual.mjs)                                                                                       | Node script (no shell needed) that runs the visual project inside the pinned Playwright Docker image, so screenshots match the Linux baselines on macOS, Windows and Linux.                                                                                         |
+| [src/test/](src/test/)                                                                                                                   | Jest support. `fakeBackend.ts` replaces `fetch` with an in-memory API that enforces sessions and CSRF like the real one, so tests exercise the real store, router and base query.                                                                                   |
+| [.github/workflows/ci.yml](.github/workflows/ci.yml)                                                                                     | Four jobs: frontend (API lint, codegen check, lint, format, types, Jest, build, static API docs), backend (PHPStan, PHPUnit on PostgreSQL), e2e (Compose stack, contract and browser tests), visual (Docker screenshots).                                           |
+| [specs/](specs/)                                                                                                                         | Requirement IDs with acceptance criteria and links to code and tests; [traceability.md](specs/traceability.md) maps the assignment to them.                                                                                                                         |
+| [AGENTS.md](AGENTS.md), [.agents/](.agents/), [.claude/](.claude/), [.codex/](.codex/), [scripts/agent-loop.mjs](scripts/agent-loop.mjs) | Rules, role profiles and skills for coding agents, and the worker → checks → reviewer loop. See [docs/ai-workflow.md](docs/ai-workflow.md).                                                                                                                         |
 
 ## Testing
 

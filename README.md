@@ -4,7 +4,7 @@
 
 Zentask is a personal task manager: a React frontend and a Symfony JSON API on PostgreSQL. Users register, sign in with a cookie session, and manage their own tasks. Every task gets a per-user sequential key such as `ZEN00001` that is never reused.
 
-**Quick links:** [Prerequisites](#prerequisites) · [Run it](#run-it) · [Commands](#commands) · [API docs](#api-documentation) · [Architecture](#architecture) · [Key decisions](#key-decisions) · [Specs](specs/) · [AI workflow evidence](#agentic-engineering)
+**Quick links:** [architecture.md (full description)](architecture.md) · [Prerequisites](#prerequisites) · [Run it](#run-it) · [Commands](#commands) · [API docs](#api-documentation) · [Architecture](#architecture) · [Key decisions](#key-decisions) · [Specs](specs/) · [AI workflow evidence](#agentic-engineering)
 
 ## Features
 
@@ -29,19 +29,33 @@ You do not need PHP, Composer or PostgreSQL on the host. Everything backend-rela
 
 ## Run it
 
-From the project root:
+Works the same on macOS, Windows and Linux. From the project root:
 
 ```sh
-docker compose up --build -d --wait   # API on 127.0.0.1:8080 + PostgreSQL; migrations run on start
-npm ci
-npm start                              # http://localhost:5173 (Vite forwards /api to :8080)
+# Terminal 1: API on 127.0.0.1:8080 + PostgreSQL. The first run builds the image; migrations run on start.
+docker compose up
+
+# Terminal 2: frontend on http://localhost:5173 (Vite forwards /api to :8080)
+npm install
+npm start
 ```
 
-Open http://localhost:5173 and register an account.
+Open http://localhost:5173 and register an account. The API is ready when Terminal 1 logs `PHP ... Development Server (http://0.0.0.0:8080) started`.
 
-Measured on a fresh clone (2026-12-11, Apple Silicon, base Docker images already pulled): `npm ci` took 7 s with an empty npm cache, building the API image with `--no-cache` took 40 s, and `up --wait` on an empty database took 5 s. With warm caches the two setup commands took 14 s together.
+Then check the project the way the assignment asks:
+
+```sh
+npm test
+npm run lint && npm run format:check && npm run typecheck
+```
+
+Variants: `docker compose up -d --wait` starts the stack in the background and returns once it is healthy (what CI and the Playwright suites use). `npm ci` installs exactly what `package-lock.json` pins, without updating it.
+
+Measured on a fresh clone (2026-12-11, Apple Silicon, base Docker images already pulled): installing with `npm ci` took 7 s with an empty npm cache, building the API image without cache took 40 s, and starting the stack on an empty database took 5 s.
 
 Stop everything with `docker compose down`. Add `-v` to also delete the database.
+
+**Windows:** use Docker Desktop with the WSL 2 backend and run the commands in PowerShell or any terminal. `.gitattributes` makes Git check out every text file with LF line endings, so `format:check` and the containers behave as on macOS. All npm scripts are Node-based and need no POSIX shell.
 
 ## Commands
 
@@ -126,7 +140,7 @@ PostgreSQL 17 (users, todos, per-user key counter; SQL migrations in backend/mig
 | `backend/migrations/`                                      | Ordered SQL migrations                                                          |
 | `backend/tests/`, `src/**/*.test.ts(x)`, `e2e/`            | PHPUnit, Jest, Playwright                                                       |
 
-[architecture.md](architecture.md) describes the request flow, authentication, CSRF lifecycle, transactions and tradeoffs.
+**Full description: [architecture.md](architecture.md).** It has a graph of how the frontend, API, backend layers and database connect, the complete directory layout, every API endpoint, the database schema, one request traced end to end, authentication and the CSRF lifecycle, transactions, the supporting tooling, and the tradeoffs.
 
 ## Key decisions
 
