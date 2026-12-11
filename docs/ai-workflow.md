@@ -33,6 +33,8 @@ Inside one Claude Code session the same roles are reachable as subagents. Nothin
 
 Every prompt, response, check output and verdict is written to `.agent-loop/<timestamp>/` (git-ignored). The script never commits or pushes. `--dry-run` runs only the checks.
 
+The worker uses the client's default model unless `--worker-model` is given; the reviewer defaults to `sonnet` (`--reviewer-model opus` for risky work). Which process a change gets depends on its risk, as set out in AGENTS.md under "Choose the process by risk": small changes need only the checks and a self-review, normal ones one cheap independent review, and only authentication, CSRF, ownership, SQL, transactions or contract changes get the full loop.
+
 ## Orchestration checks (2026-12-11)
 
 Run from the repository root at revisions `882bf26` to `2a628b8`. Evidence files stayed outside the repository.
@@ -73,6 +75,15 @@ What the run taught, and what was changed because of it:
 - A client error message came back as the worker's "answer" and the loop carried on. `scripts/agent-loop.mjs` now stops with `escalate: the worker call failed` when the client reports an error (checked with a fake `claude` that returns `is_error`).
 - Running the loop in a working tree that holds other uncommitted work makes the reviewer, correctly, flag scope. Run it on a clean tree or in a separate worktree.
 - Each fix iteration tended to add more code. The iteration limit and the human decision at escalation are what kept the change small.
+
+## Later loop runs
+
+Both ran on a clean working tree, each from a committed task spec, and were approved in the first iteration:
+
+| Task spec                                                                                              | Checks run by the script                                                            | Result                                                                                                                                                                                                                                           |
+| ------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| [lint-guard-task.md](workflow-example/lint-guard-task.md): test the AUTH-8 rules                       | lint, format, typecheck, Jest                                                       | 25 min. Approved with 4 minors and 1 nit. The lead removed one rule block and confirmed the new test fails, fixed an outdated manual step in testing.md, and committed `1fe4876`.                                                                |
+| [ui-components-task.md](workflow-example/ui-components-task.md): `TASK-16`, own Button, Card, Checkbox | lint, format, typecheck, Jest, Playwright desktop and mobile, `npm run test:visual` | 32 min. Approved with 3 minors and 4 nits; no baseline image changed. The lead fixed one overstated spec sentence, a README row and a code comment, accepted two styling minors (back-button font weight, hover state), and committed `2e5ea69`. |
 
 ## Final independent review (`bf2edb6`)
 

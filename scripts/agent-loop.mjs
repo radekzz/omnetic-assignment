@@ -12,6 +12,11 @@
 //   node scripts/agent-loop.mjs --task specs/changes/example.md
 //   node scripts/agent-loop.mjs --task task.md --checks "npm run lint" --checks "npm test"
 //   node scripts/agent-loop.mjs --task task.md --dry-run   # run the checks, skip the agents
+//   node scripts/agent-loop.mjs --task task.md --reviewer-model opus   # stronger review for risky work
+//
+// Models: the worker uses the client's default model unless --worker-model is given. The
+// reviewer defaults to the cheaper `sonnet`, because it judges a given diff rather than designing
+// a change; pass --reviewer-model opus for authentication, CSRF, ownership or transaction work.
 //
 // Logs go to .agent-loop/<run>/ (ignored by Git): prompts, agent output, check logs, summary.json.
 import {spawnSync} from 'node:child_process';
@@ -31,13 +36,15 @@ const {values: args} = parseArgs({
     task: {type: 'string'},
     checks: {type: 'string', multiple: true},
     'max-iterations': {type: 'string', default: '3'},
-    model: {type: 'string'},
+    'worker-model': {type: 'string'},
+    'reviewer-model': {type: 'string', default: 'sonnet'},
     'dry-run': {type: 'boolean', default: false},
   },
 });
 if (!args.task) {
   console.error(
-    'Usage: node scripts/agent-loop.mjs --task <file> [--checks "<cmd>"]... [--dry-run]'
+    'Usage: node scripts/agent-loop.mjs --task <file> [--checks "<cmd>"]... [--max-iterations <n>]' +
+      ' [--worker-model <model>] [--reviewer-model <model>] [--dry-run]'
   );
   process.exit(2);
 }
@@ -62,13 +69,13 @@ function sh(command) {
  * reports an error, so the loop can stop instead of treating the
  * error message as the agent's answer.
  */
-function runAgent(profile, prompt, allowedTools, logFile) {
+function runAgent(profile, prompt, allowedTools, logFile, model) {
   writeFileSync(`${logFile}.prompt.md`, prompt);
   if (args['dry-run']) return {ok: true, text: `(dry run: ${profile} not started)`};
   const cli = ['-p', '--agent', profile, '--no-session-persistence', '--output-format', 'json'];
   cli.push('--permission-mode', profile === 'zentask-implementer' ? 'acceptEdits' : 'default');
   cli.push('--allowedTools', allowedTools.join(','));
-  if (args.model) cli.push('--model', args.model);
+  if (model) cli.push('--model', model);
   // On Windows an npm-installed CLI is claude.cmd, which only a shell can start; quote each
   // argument for cmd.exe there. Elsewhere the CLI runs directly.
   const windows = process.platform === 'win32';
@@ -102,7 +109,15 @@ function stopOnAgentFailure(iteration, role, call) {
 }
 
 const tail = (text, lines = 60) => text.trim().split('\n').slice(-lines).join('\n');
-const summary = {task: args.task, checks, maxIterations, dryRun: args['dry-run'], iterations: []};
+const summary = {
+  task: args.task,
+  checks,
+  maxIterations,
+  workerModel: args['worker-model'] ?? 'client default',
+  reviewerModel: args['reviewer-model'],
+  dryRun: args['dry-run'],
+  iterations: [],
+};
 const baseRevision = sh('git rev-parse HEAD').output.trim();
 let feedback = '';
 
@@ -139,7 +154,8 @@ for (let iteration = 1; iteration <= maxIterations; iteration += 1) {
       'Bash(git diff:*)',
       'Bash(git status:*)',
     ],
-    join(dir, 'worker')
+    join(dir, 'worker'),
+    args['worker-model']
   );
   if (stopOnAgentFailure(iteration, 'worker', worker)) break;
 
@@ -176,7 +192,8 @@ for (let iteration = 1; iteration <= maxIterations; iteration += 1) {
       : fullDiff;
   const reviewPrompt = [
     'Review this uncommitted change independently against the task and AGENTS.md.',
-    'You may read any file. Report findings as BLOCKER/MAJOR/MINOR/NIT with file:line and a fix.',
+    'Work from the diff below. Open other files only when the diff lacks the context to judge a change.',
+    'Report findings as BLOCKER/MAJOR/MINOR/NIT with file:line and a fix.',
     'End with exactly one line: `VERDICT: approve` or `VERDICT: request-changes`.',
     'Request changes for any failing check or any BLOCKER/MAJOR finding.',
     `\n## Task\n\n${task}`,
@@ -188,7 +205,8 @@ for (let iteration = 1; iteration <= maxIterations; iteration += 1) {
     'zentask-reviewer',
     reviewPrompt,
     ['Read', 'Glob', 'Grep'],
-    join(dir, 'review')
+    join(dir, 'review'),
+    args['reviewer-model']
   );
   if (stopOnAgentFailure(iteration, 'reviewer', reviewCall)) break;
   const review = reviewCall.text;

@@ -1,6 +1,6 @@
 # Zentask agent instructions
 
-After implementing each feature, get an independent review of the change (see "Independent review" below). Address the findings and recheck any fixes before considering the feature complete.
+After implementing a change, verify it with the process that matches its risk (see "Choose the process by risk" below). Address the findings and recheck any fixes before considering the change complete.
 
 Always test the running application after a feature change. Exercise the changed flow through its normal entry point against the real backend and database when applicable. Run the relevant automated tests, including Playwright for affected browser flows, and report any checks that could not be run. See the README for setup and test commands.
 
@@ -31,6 +31,18 @@ When the user asks for „další krok“, finish the current slice in this orde
 - Reviewers report actionable findings with severity, file and line, impact, and an acceptance check. QA reports commands, revision, environment, outcomes, and gaps. Neither edits the reviewed change or publishes it.
 - Return findings to the implementer and rerun affected checks after the fix. Allow at most two fix-and-review cycles after the initial review. Escalate unresolved findings, conflicting requirements, or missing critical evidence to a human with options and impact. Hold the affected slice from push until resolved or explicitly accepted by the user.
 - In a single-agent session, run implementation, self-review, and verification sequentially and label them accordingly. Record separate agent involvement only when it occurred. A self-review is not an independent review.
+
+## Choose the process by risk
+
+Match the cost of verification to the risk of the change. Everyday work should stay cheap.
+
+| Change                                                                                        | Process                                                                                                                                               |
+| --------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Small: copy, styling, docs, a test fix, a refactor inside one component                       | One session. Run the checks for the touched layer (`npm run lint`, `npm run format:check`, `npm run typecheck`, `npm test`) and self-review the diff. |
+| Normal: a feature or bug fix outside the areas below                                          | One session, the checks, then one independent review of the diff with a cheaper model (`claude -p --agent zentask-reviewer --model sonnet`).          |
+| Risky: authentication, sessions, CSRF, ownership checks, SQL and transactions, `openapi.yaml` | The full independent review below, or `npm run agent:loop -- --task <spec> --reviewer-model opus` with the affected E2E checks.                       |
+
+When unsure, pick the higher tier. Give the reviewer the diff and the touched files, not the whole repository.
 
 ## Independent review
 
